@@ -1,0 +1,142 @@
+# Analyze Endpoint
+
+The main endpoint for analyzing documents and extracting medical entities.
+
+import { Callout } from 'nextra/components'
+
+## POST /api/analyze
+
+Analyze a document using a specified NER model.
+
+### Request
+
+**Content-Type:** `multipart/form-data`
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `file` | File | Yes | - | Document to analyze (PDF, DOCX, or TXT) |
+| `model_key` | string | Yes | - | Key of the NER model to use |
+| `confidence_threshold` | float | No | `0.65` | Minimum confidence score (0.0-1.0) |
+| `use_ocr` | boolean | No | `false` | Enable OCR for scanned documents |
+
+### Available Model Keys
+
+| Model Key | Description |
+|-----------|-------------|
+| `disease_recognition` | Disease and condition detection |
+| `pharmaceutical` | Drug and medication identification |
+| `anatomy` | Anatomical structure detection |
+| `pathology` | Pathology findings extraction |
+| `genomic` | Genetic entity recognition |
+| `pii_detection` | Personal information detection |
+
+### Example Request
+
+**cURL:**
+```bash
+curl -X POST "http://localhost:8000/api/analyze" \
+  -F "file=@clinical_notes.pdf" \
+  -F "model_key=disease_recognition" \
+  -F "confidence_threshold=0.70"
+```
+
+**Python:**
+```python
+import httpx
+
+async with httpx.AsyncClient() as client:
+    with open("clinical_notes.pdf", "rb") as f:
+        response = await client.post(
+            "http://localhost:8000/api/analyze",
+            files={"file": ("clinical_notes.pdf", f, "application/pdf")},
+            data={
+                "model_key": "disease_recognition",
+                "confidence_threshold": 0.70
+            }
+        )
+    result = response.json()
+```
+
+### Response
+
+**Status Code:** `200 OK`
+
+```json
+{
+  "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "filename": "clinical_notes.pdf",
+  "model_used": "Disease Recognition Model",
+  "model_key": "disease_recognition",
+  "confidence_threshold": 0.70,
+  "text_length": 1523,
+  "processing_time_ms": 145,
+  "entities": [
+    {
+      "id": 1,
+      "label": "DISEASE",
+      "text": "Type 2 Diabetes Mellitus",
+      "confidence": 0.96,
+      "start": 52,
+      "end": 76
+    }
+  ],
+  "statistics": {
+    "total_entities": 3,
+    "entity_types": {"DISEASE": 2, "SYMPTOM": 1},
+    "avg_confidence": 0.93,
+    "min_confidence": 0.89,
+    "max_confidence": 0.96
+  },
+  "created_at": "2026-01-22T10:30:00Z"
+}
+```
+
+### Response Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | Unique identifier for this analysis |
+| `filename` | string | Name of the uploaded file |
+| `model_used` | string | Display name of the model used |
+| `model_key` | string | Key of the model used |
+| `confidence_threshold` | float | Threshold used for filtering |
+| `text_length` | integer | Length of extracted text in characters |
+| `processing_time_ms` | integer | Time taken for analysis in milliseconds |
+| `entities` | array | List of extracted entities |
+| `statistics` | object | Summary statistics |
+| `created_at` | string | ISO 8601 timestamp |
+
+## Error Responses
+
+### 400 Bad Request
+```json
+{"detail": "model_key is required"}
+```
+
+### 404 Not Found
+```json
+{"detail": "Model 'invalid_model' not found"}
+```
+
+### 413 Payload Too Large
+```json
+{"detail": "File too large. Maximum size is 50MB."}
+```
+
+### 422 Unprocessable Entity
+```json
+{"detail": "Unsupported file type. Supported types: PDF, DOCX, TXT"}
+```
+
+## OCR Support
+
+<Callout type="info">
+  OCR requires a Mistral API key configured in your `.env` file.
+</Callout>
+
+```bash
+curl -X POST "http://localhost:8000/api/analyze" \
+  -F "file=@scanned_document.pdf" \
+  -F "model_key=disease_recognition" \
+  -F "use_ocr=true"
+```

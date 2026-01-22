@@ -1,0 +1,224 @@
+# Disease Recognition Model
+
+The Disease Recognition model identifies diseases, medical conditions, syndromes, and disorders in clinical text.
+
+import { Callout, Tabs } from 'nextra/components'
+
+## Overview
+
+| Property | Value |
+|----------|-------|
+| **Model Key** | `disease_recognition` |
+| **Parameters** | 434M |
+| **Memory Usage** | ~500 MB |
+| **Entity Types** | DISEASE, SYMPTOM, SYNDROME, DISORDER |
+| **Avg. Inference** | 25ms per request |
+| **Pre-loaded** | Yes (core model) |
+
+## Entity Types
+
+### DISEASE
+Medical conditions, illnesses, and diagnosed diseases.
+
+**Examples:**
+- Type 2 Diabetes Mellitus
+- Hypertension
+- Chronic Kidney Disease
+- Myocardial Infarction
+- Alzheimer's Disease
+
+### SYMPTOM
+Clinical manifestations and patient-reported symptoms.
+
+**Examples:**
+- Chest pain
+- Shortness of breath
+- Fatigue
+- Nausea
+- Headache
+
+### SYNDROME
+Collection of symptoms that occur together.
+
+**Examples:**
+- Metabolic Syndrome
+- Cushing's Syndrome
+- Down Syndrome
+
+## Usage
+
+<Tabs items={['Python', 'cURL', 'Web UI']}>
+  <Tabs.Tab>
+```python
+import httpx
+
+async with httpx.AsyncClient() as client:
+    with open("clinical_notes.pdf", "rb") as f:
+        response = await client.post(
+            "http://localhost:8000/api/analyze",
+            files={"file": ("clinical_notes.pdf", f, "application/pdf")},
+            data={
+                "model_key": "disease_recognition",
+                "confidence_threshold": 0.65
+            }
+        )
+
+result = response.json()
+
+for entity in result["entities"]:
+    print(f"[{entity['label']}] {entity['text']} - {entity['confidence']:.1%}")
+```
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+```bash
+curl -X POST "http://localhost:8000/api/analyze" \
+  -F "file=@clinical_notes.pdf" \
+  -F "model_key=disease_recognition" \
+  -F "confidence_threshold=0.65"
+```
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+1. Navigate to the **Analyze** page
+2. Upload your document
+3. Select **Disease Recognition Model** from the dropdown
+4. Click **Analyze**
+  </Tabs.Tab>
+</Tabs>
+
+## Example Output
+
+Input text:
+```
+The patient is a 65-year-old male with a history of Type 2 Diabetes Mellitus,
+Hypertension, and Chronic Kidney Disease Stage 3. He presents today with
+complaints of increasing fatigue and shortness of breath over the past two weeks.
+```
+
+Output:
+```json
+{
+  "entities": [
+    {
+      "id": 1,
+      "label": "DISEASE",
+      "text": "Type 2 Diabetes Mellitus",
+      "confidence": 0.96,
+      "start": 52,
+      "end": 76
+    },
+    {
+      "id": 2,
+      "label": "DISEASE",
+      "text": "Hypertension",
+      "confidence": 0.94,
+      "start": 78,
+      "end": 90
+    },
+    {
+      "id": 3,
+      "label": "DISEASE",
+      "text": "Chronic Kidney Disease Stage 3",
+      "confidence": 0.92,
+      "start": 96,
+      "end": 126
+    },
+    {
+      "id": 4,
+      "label": "SYMPTOM",
+      "text": "fatigue",
+      "confidence": 0.89,
+      "start": 175,
+      "end": 182
+    },
+    {
+      "id": 5,
+      "label": "SYMPTOM",
+      "text": "shortness of breath",
+      "confidence": 0.91,
+      "start": 187,
+      "end": 206
+    }
+  ],
+  "statistics": {
+    "total_entities": 5,
+    "entity_types": {
+      "DISEASE": 3,
+      "SYMPTOM": 2
+    },
+    "avg_confidence": 0.924,
+    "min_confidence": 0.89,
+    "max_confidence": 0.96
+  }
+}
+```
+
+## Use Cases
+
+### Clinical Trial Adverse Event Detection
+
+Extract diseases and symptoms mentioned in adverse event reports:
+
+```python
+# Analyze adverse event report
+response = await analyze(
+    file=adverse_event_report,
+    model_key="disease_recognition",
+    confidence_threshold=0.70
+)
+
+# Filter for new conditions (potential adverse events)
+adverse_events = [
+    e for e in response["entities"]
+    if e["label"] in ["DISEASE", "SYMPTOM"]
+]
+```
+
+### EHR Data Enrichment
+
+Automatically tag diseases in electronic health records:
+
+```python
+# Process multiple clinical notes
+for note in clinical_notes:
+    entities = await analyze(note, "disease_recognition")
+
+    # Store extracted entities with note
+    await store_entities(note.id, entities)
+```
+
+### Literature Mining
+
+Extract disease mentions from research papers:
+
+```python
+# Analyze research abstract
+entities = await analyze(
+    abstract_text,
+    model_key="disease_recognition",
+    confidence_threshold=0.80  # Higher threshold for precision
+)
+```
+
+## Best Practices
+
+<Callout type="warning">
+  **Confidence Threshold**: For clinical applications, use a threshold of 0.80 or higher to minimize false positives.
+</Callout>
+
+1. **Combine with PII Detection** - Always run PII detection when processing real patient data
+2. **Review Edge Cases** - Some abbreviations may be missed; consider a custom dictionary for organization-specific terms
+3. **Context Matters** - The model considers surrounding context; longer text segments often yield better results
+
+## Limitations
+
+- May not recognize very rare or newly named diseases
+- Abbreviations without context may be ambiguous
+- Historical or negated conditions are still extracted (use with Negation Detector for filtering)
+
+## Related Models
+
+- [Pharmaceutical Identifier](/models/pharmaceutical) - Often used together to correlate drugs with conditions
+- [Pathology Detector](/models/pathology) - For lab findings related to diseases
+- [PII Detection](/models/pii-detection) - Essential for patient privacy

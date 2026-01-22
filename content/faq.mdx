@@ -1,0 +1,202 @@
+# Frequently Asked Questions
+
+Common questions about the Universal Medical Text Analyzer.
+
+import { Callout } from 'nextra/components'
+
+## General
+
+### What is the Universal Medical Text Analyzer?
+
+The Universal Medical Text Analyzer is a production-ready platform for extracting structured medical entities from clinical documents using specialized NER (Named Entity Recognition) models.
+
+### What types of documents can I analyze?
+
+The analyzer supports:
+- **PDF** - Both native and scanned (with OCR)
+- **DOCX** - Microsoft Word documents
+- **TXT** - Plain text files
+
+### Is my data secure?
+
+Yes. The analyzer processes documents locally (or on your own infrastructure). No data is sent to external services unless you enable OCR, which uses Mistral's API for text extraction from scanned documents.
+
+<Callout type="info">
+  For maximum privacy, disable OCR and only process documents with selectable text.
+</Callout>
+
+### How accurate are the models?
+
+The NER models achieve high accuracy on medical text:
+- **Precision**: 85-95% depending on entity type
+- **Recall**: 80-92% depending on entity type
+
+Use the confidence threshold to balance precision and recall for your use case.
+
+## Technical
+
+### What hardware do I need?
+
+**Minimum:**
+- 4 CPU cores, 8 GB RAM
+- Works on CPU-only mode
+
+**Recommended:**
+- Apple Silicon (M1/M2/M3/M4) with 16+ GB RAM, or
+- NVIDIA GPU with 8+ GB VRAM
+
+### How much memory do the models use?
+
+| Configuration | Memory Usage |
+|---------------|--------------|
+| 6 Core Models | ~1.2 GB |
+| All 10 Models | ~2.0 GB |
+
+### Why is the first request slow?
+
+The first request after startup may be slower due to model warm-up. Subsequent requests are faster as the models are cached in GPU memory.
+
+### Can I run multiple models on a single document?
+
+Yes! You can either:
+1. Make separate requests for each model
+2. Use the batch endpoint to analyze with multiple models at once
+
+### How do I enable OCR for scanned documents?
+
+1. Get a Mistral API key from [console.mistral.ai](https://console.mistral.ai)
+2. Add to your `.env` file: `MISTRAL_API_KEY=your_key`
+3. Pass `use_ocr=true` in your analyze request
+
+### What's the maximum file size?
+
+Default: 50 MB. This can be configured in your deployment settings.
+
+## Models
+
+### What's the difference between the models?
+
+Each model is specialized for specific entity types:
+
+| Model | Best For |
+|-------|----------|
+| Disease Recognition | Diseases, symptoms, conditions |
+| Pharmaceutical | Drugs, dosages, medications |
+| Anatomy | Body parts, organs, structures |
+| Pathology | Lab results, findings |
+| Genomic | Genes, mutations, variants |
+| PII Detection | Names, dates, identifiers |
+
+### Can I train custom models?
+
+The current version uses pre-trained models. Custom model training is on the roadmap for future releases.
+
+### What languages are supported?
+
+Currently, English medical text is fully supported. Multi-language support is planned for future releases.
+
+### Why are some entities not detected?
+
+Common reasons:
+1. **Confidence threshold** - Entity confidence below threshold
+2. **Rare terminology** - Very specialized or new terms
+3. **Context** - Ambiguous abbreviations without context
+4. **OCR errors** - Text extraction issues from scanned documents
+
+Try lowering the confidence threshold to see more potential matches.
+
+## Deployment
+
+### Can I deploy without a GPU?
+
+Yes. Set `DEVICE=cpu` in your environment. CPU mode is slower but works on any hardware.
+
+### What cloud providers are supported?
+
+The analyzer runs anywhere Docker runs:
+- **AWS** - Optimized for g5.2xlarge with NVIDIA A10G
+- **GCP** - N1 instances with NVIDIA T4/V100
+- **Azure** - NC-series VMs
+- **Self-hosted** - Any Linux server with Docker
+
+### How do I scale for high traffic?
+
+1. Deploy multiple API instances
+2. Use a load balancer (ALB, nginx)
+3. Consider model serving frameworks like Triton for very high throughput
+
+### How much does cloud deployment cost?
+
+| Provider | Instance | Cost (Monthly) |
+|----------|----------|----------------|
+| AWS | g5.2xlarge | ~$873 on-demand |
+| AWS | g5.2xlarge | ~$525 1-year reserved |
+| GCP | N1 + T4 | ~$450 |
+
+## Troubleshooting
+
+### "CUDA not available" error
+
+1. Verify NVIDIA drivers: `nvidia-smi`
+2. Check PyTorch CUDA: `python -c "import torch; print(torch.cuda.is_available())"`
+3. Reinstall PyTorch with CUDA support
+
+### "MPS not available" error
+
+1. Verify macOS 12.3+ and Apple Silicon
+2. Update PyTorch: `uv pip install --upgrade torch`
+
+### High memory usage
+
+1. Reduce `MAX_LOADED_MODELS` in `.env`
+2. Unload unused models via API
+3. Increase server RAM/swap
+
+### Slow inference
+
+1. Enable GPU acceleration (CUDA or MPS)
+2. Reduce confidence threshold
+3. Process smaller documents
+4. Check for resource contention
+
+## Privacy & Compliance
+
+### Is this HIPAA compliant?
+
+The software itself doesn't store PHI. HIPAA compliance depends on your deployment:
+- Use the PII Detection model to identify PHI
+- Deploy on HIPAA-compliant infrastructure
+- Implement proper access controls
+- Follow your organization's compliance procedures
+
+### Can I use this with patient data?
+
+Yes, when properly deployed:
+1. Run PII Detection to identify sensitive data
+2. Implement proper access controls
+3. Use encrypted connections (HTTPS)
+4. Follow applicable regulations (HIPAA, GDPR, etc.)
+
+<Callout type="warning">
+  Always consult your compliance team before processing real patient data.
+</Callout>
+
+## Support
+
+### Where can I get help?
+
+- **Documentation**: You're reading it!
+- **GitHub Issues**: Report bugs or request features
+- **Email**: support@your-org.com
+
+### How do I report a bug?
+
+Open an issue on GitHub with:
+1. Steps to reproduce
+2. Expected behavior
+3. Actual behavior
+4. Environment details (OS, GPU, Python version)
+
+### Is commercial support available?
+
+Contact us at enterprise@your-org.com for commercial support options.

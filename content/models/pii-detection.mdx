@@ -1,0 +1,161 @@
+# PII Detection
+
+The PII Detection model identifies protected health information (PHI) and personally identifiable information (PII) in clinical text for de-identification.
+
+## Overview
+
+| Property | Value |
+|----------|-------|
+| **Model Key** | `pii_detection` |
+| **Parameters** | 434M |
+| **Memory Usage** | ~500 MB |
+| **Entity Types** | NAME, DATE, ID, LOCATION, CONTACT, AGE |
+| **Avg. Inference** | 25ms per request |
+| **Pre-loaded** | Yes (core model) |
+
+> **Warning - Privacy Critical**: Use a high confidence threshold (0.85+) for PII detection to minimize false negatives. Always manually review results before sharing data.
+
+## Entity Types
+
+### NAME
+Patient and provider names.
+
+**Examples:**
+- John Smith
+- Dr. Sarah Johnson
+- Mary Jane Watson
+
+### DATE
+Dates of service, birth dates, and other temporal identifiers.
+
+**Examples:**
+- 01/15/2024
+- January 15, 2024
+- DOB: 1985-03-22
+
+### ID
+Medical record numbers, SSN, and other identifiers.
+
+**Examples:**
+- MRN: 12345678
+- SSN: ***-**-1234
+- Account #: A123456
+
+### LOCATION
+Addresses, facility names, and geographic identifiers.
+
+**Examples:**
+- 123 Main Street
+- Memorial Hospital
+- Boston, MA
+
+### CONTACT
+Phone numbers, email addresses, and fax numbers.
+
+**Examples:**
+- (555) 123-4567
+- patient@email.com
+- Fax: 555-987-6543
+
+### AGE
+Patient ages (especially when >89 per HIPAA).
+
+**Examples:**
+- 45-year-old
+- age 92
+- 67 y/o
+
+## Usage
+
+```python
+# Run PII detection with high threshold
+result = await analyze(
+    file="clinical_notes.pdf",
+    model_key="pii_detection",
+    confidence_threshold=0.85  # Higher threshold for PII
+)
+
+# Get all PII entities for redaction
+pii_entities = result["entities"]
+for entity in pii_entities:
+    print(f"[{entity['label']}] {entity['text']} at {entity['start']}-{entity['end']}")
+```
+
+## Example Output
+
+Input text:
+```
+Patient John Smith (MRN: 12345678) is a 67-year-old male seen at
+Memorial Hospital on 01/15/2024. Contact: (555) 123-4567.
+Address: 123 Main St, Boston, MA 02101.
+```
+
+Output:
+```json
+{
+  "entities": [
+    {"label": "NAME", "text": "John Smith", "confidence": 0.97},
+    {"label": "ID", "text": "MRN: 12345678", "confidence": 0.96},
+    {"label": "AGE", "text": "67-year-old", "confidence": 0.94},
+    {"label": "LOCATION", "text": "Memorial Hospital", "confidence": 0.92},
+    {"label": "DATE", "text": "01/15/2024", "confidence": 0.98},
+    {"label": "CONTACT", "text": "(555) 123-4567", "confidence": 0.97},
+    {"label": "LOCATION", "text": "123 Main St, Boston, MA 02101", "confidence": 0.95}
+  ]
+}
+```
+
+## De-identification Workflow
+
+1. **Run PII Detection** with high confidence threshold
+2. **Review results** for false negatives
+3. **Redact or replace** identified PII
+4. **Verify** no PII remains in output
+
+```python
+def redact_pii(text: str, entities: list) -> str:
+    """Replace PII with [REDACTED] tags."""
+    # Sort by position (reverse) to maintain positions
+    sorted_entities = sorted(entities, key=lambda x: x['start'], reverse=True)
+
+    for entity in sorted_entities:
+        label = entity['label']
+        text = text[:entity['start']] + f"[{label}]" + text[entity['end']:]
+
+    return text
+```
+
+## HIPAA Considerations
+
+The PII Detection model helps identify the 18 HIPAA identifiers:
+
+| HIPAA Identifier | Model Coverage |
+|-----------------|----------------|
+| Names | ✅ NAME |
+| Geographic data | ✅ LOCATION |
+| Dates | ✅ DATE |
+| Phone numbers | ✅ CONTACT |
+| Fax numbers | ✅ CONTACT |
+| Email addresses | ✅ CONTACT |
+| SSN | ✅ ID |
+| MRN | ✅ ID |
+| Health plan numbers | ✅ ID |
+| Account numbers | ✅ ID |
+| Certificate numbers | ✅ ID |
+| Vehicle identifiers | ⚠️ Partial |
+| Device identifiers | ⚠️ Partial |
+| URLs | ✅ CONTACT |
+| IP addresses | ⚠️ Partial |
+| Biometric identifiers | ❌ Not covered |
+| Photos | ❌ Not covered |
+| Other unique identifiers | ⚠️ Partial |
+
+> **Note:** For complete HIPAA compliance, combine automated detection with manual review.
+
+## Best Practices
+
+1. **Use high threshold** (0.85+) for PII detection
+2. **Run PII detection first** before other analyses
+3. **Review edge cases** - names similar to medical terms
+4. **Combine with human review** for sensitive data
+5. **Log audit trail** of de-identification actions

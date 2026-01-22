@@ -1,0 +1,153 @@
+# Local Development
+
+Set up the Universal Medical Text Analyzer on your local machine for development and testing.
+
+## Prerequisites
+
+- **Python 3.12+**
+- **UV package manager** - [Installation guide](https://docs.astral.sh/uv/)
+- **Node.js 20+** (for frontend)
+- **Turso account** - [Sign up free](https://turso.tech)
+
+## Installation
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/your-org/universal-med-analyzer-api
+cd universal-med-analyzer-api
+```
+
+### 2. Install Dependencies
+
+```bash
+uv sync
+```
+
+### 3. Configure Environment
+
+```bash
+cp .env.local.example .env
+```
+
+Edit `.env` with your settings:
+
+```env
+# Database
+DATABASE_URL=libsql://your-database.turso.io
+TURSO_TOKEN=your_token_here
+
+# Application
+ENVIRONMENT=development
+LOG_LEVEL=INFO
+DEVICE=auto
+
+# CORS
+ALLOWED_ORIGINS=["http://localhost:3000"]
+```
+
+### 4. Start the API
+
+```bash
+uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+## Apple Silicon (M1/M2/M3/M4)
+
+The analyzer automatically detects Apple Silicon and uses Metal Performance Shaders (MPS) for GPU acceleration.
+
+### Verify MPS is Working
+
+```python
+import torch
+print(torch.backends.mps.is_available())  # Should be True
+```
+
+### Expected Performance
+
+| Metric | Value |
+|--------|-------|
+| Model Load Time | 8-10 seconds |
+| Inference Speed | ~150ms/request |
+| Memory Usage | ~1.2 GB RAM |
+| Concurrent Requests | 4-6 |
+
+## Intel Mac / Windows / Linux (CPU)
+
+Without a compatible GPU, the analyzer falls back to CPU mode:
+
+```env
+DEVICE=cpu
+```
+
+CPU mode is slower but fully functional.
+
+## Frontend Setup
+
+### 1. Clone Frontend Repository
+
+```bash
+git clone https://github.com/your-org/universal-med-analyzer-ui
+cd universal-med-analyzer-ui
+```
+
+### 2. Install and Run
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000)
+
+## Development Tips
+
+### Hot Reload
+
+The `--reload` flag enables auto-restart on code changes:
+
+```bash
+uv run uvicorn app.main:app --reload
+```
+
+### Debug Mode
+
+Enable verbose logging:
+
+```env
+LOG_LEVEL=DEBUG
+```
+
+### Memory Monitoring
+
+Watch memory usage:
+
+```bash
+# macOS
+top -o mem
+
+# Or use Activity Monitor
+```
+
+## Troubleshooting
+
+### MPS Not Available
+
+1. Ensure macOS 12.3+
+2. Update PyTorch: `uv pip install --upgrade torch`
+3. Check: `python -c "import torch; print(torch.backends.mps.is_available())"`
+
+### Port Already in Use
+
+```bash
+# Find and kill process on port 8000
+lsof -ti:8000 | xargs kill -9
+```
+
+### Model Download Issues
+
+Set HuggingFace token for faster downloads:
+
+```env
+HF_TOKEN=your_huggingface_token
+```

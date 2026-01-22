@@ -1,0 +1,247 @@
+# Getting Started
+
+Get up and running with the Universal Medical Text Analyzer in minutes.
+
+import { Steps, Callout, Tabs } from 'nextra/components'
+
+## Prerequisites
+
+Before you begin, ensure you have:
+
+- **Python 3.12+** installed
+- **UV package manager** ([install guide](https://docs.astral.sh/uv/getting-started/installation/))
+- **Node.js 20+** for the frontend (optional)
+- A **Turso database** account ([sign up free](https://turso.tech))
+
+<Callout type="info">
+  The analyzer automatically detects your hardware and uses CUDA (NVIDIA), MPS (Apple Silicon), or CPU accordingly.
+</Callout>
+
+## Installation
+
+<Steps>
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/your-org/universal-med-analyzer-api
+cd universal-med-analyzer-api
+```
+
+### Install Dependencies
+
+Using UV (recommended):
+
+```bash
+uv sync
+```
+
+Or with pip:
+
+```bash
+pip install -e .
+```
+
+### Configure Environment
+
+Copy the example environment file and fill in your credentials:
+
+```bash
+cp .env.local.example .env
+```
+
+Edit `.env` with your settings:
+
+```env filename=".env"
+# Database Configuration (Turso)
+DATABASE_URL=libsql://your-database.turso.io
+TURSO_TOKEN=your_turso_token_here
+
+# Application Settings
+ENVIRONMENT=development
+LOG_LEVEL=INFO
+
+# Model Configuration
+DEVICE=auto  # Auto-detect CUDA, MPS, or CPU
+MAX_LOADED_MODELS=6
+CONFIDENCE_THRESHOLD=0.65
+
+# CORS - Frontend URLs
+ALLOWED_ORIGINS=["http://localhost:3000"]
+```
+
+### Start the API
+
+```bash
+uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+You should see output like:
+
+```
+✓ Auto-detected MPS device (Metal Performance Shaders)
+🚀 Pre-loading 6 core models...
+  [1/6] Loading Disease Recognition Model... ✓ Loaded in 1.4s
+  [2/6] Loading Pharmaceutical Identifier... ✓ Loaded in 1.3s
+  [3/6] Loading Medical Anatomy Detector... ✓ Loaded in 1.7s
+  [4/6] Loading Pathology Detector... ✓ Loaded in 1.2s
+  [5/6] Loading Genomic Entity Extractor... ✓ Loaded in 1.2s
+  [6/6] Loading PII Detection System... ✓ Loaded in 1.5s
+
+🎉 All 6 core models loaded successfully!
+   Total time: 8.35s
+   Memory usage: 1167.2 MB (~1.14 GB)
+   Device: MPS
+
+INFO:     Uvicorn running on http://0.0.0.0:8000
+```
+
+### Verify Installation
+
+Open your browser to [http://localhost:8000/docs](http://localhost:8000/docs) to see the interactive API documentation.
+
+Test the health endpoint:
+
+```bash
+curl http://localhost:8000/health
+```
+
+Expected response:
+
+```json
+{
+  "status": "healthy",
+  "device": "mps",
+  "loaded_models": 6,
+  "memory_usage_mb": 1167.2,
+  "ram_available_gb": 120.5
+}
+```
+
+</Steps>
+
+## Frontend Setup (Optional)
+
+If you want the web UI for easier document analysis:
+
+<Steps>
+
+### Clone the Frontend
+
+```bash
+git clone https://github.com/your-org/universal-med-analyzer-ui
+cd universal-med-analyzer-ui
+```
+
+### Install Dependencies
+
+```bash
+npm install
+```
+
+### Start the Development Server
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) to access the analyzer interface.
+
+</Steps>
+
+## Your First Analysis
+
+<Tabs items={['Web UI', 'API', 'cURL']}>
+  <Tabs.Tab>
+    ### Using the Web Interface
+
+    1. Navigate to [http://localhost:3000/analyze](http://localhost:3000/analyze)
+    2. Click **Upload Document** or drag and drop a file
+    3. Select one or more NER models from the dropdown
+    4. Adjust the confidence threshold (default: 65%)
+    5. Click **Analyze**
+    6. View extracted entities in the results panel
+    7. Export results as JSON, CSV, or formatted report
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+    ### Using Python
+
+    ```python
+    import httpx
+
+    # Upload and analyze a document
+    with open("clinical_notes.pdf", "rb") as f:
+        response = httpx.post(
+            "http://localhost:8000/api/analyze",
+            files={"file": f},
+            data={
+                "model_key": "disease_recognition",
+                "confidence_threshold": 0.65
+            }
+        )
+
+    result = response.json()
+
+    # Print extracted entities
+    for entity in result["entities"]:
+        print(f"{entity['label']}: {entity['text']} ({entity['confidence']:.1%})")
+    ```
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+    ### Using cURL
+
+    ```bash
+    curl -X POST "http://localhost:8000/api/analyze" \
+      -F "file=@clinical_notes.pdf" \
+      -F "model_key=disease_recognition" \
+      -F "confidence_threshold=0.65"
+    ```
+
+    Response:
+
+    ```json
+    {
+      "filename": "clinical_notes.pdf",
+      "model_used": "Disease Recognition Model",
+      "entities": [
+        {
+          "id": 1,
+          "label": "DISEASE",
+          "text": "Type 2 Diabetes Mellitus",
+          "confidence": 0.94,
+          "start": 45,
+          "end": 69
+        },
+        {
+          "id": 2,
+          "label": "DISEASE",
+          "text": "Hypertension",
+          "confidence": 0.91,
+          "start": 89,
+          "end": 101
+        }
+      ],
+      "statistics": {
+        "total_entities": 12,
+        "entity_types": {"DISEASE": 8, "SYMPTOM": 4},
+        "avg_confidence": 0.87
+      }
+    }
+    ```
+  </Tabs.Tab>
+</Tabs>
+
+## Next Steps
+
+Now that you have the analyzer running:
+
+- **[Explore NER Models](/models)** - Learn about each model's capabilities
+- **[API Reference](/api)** - Full API documentation
+- **[Deployment Guide](/deployment)** - Deploy to production on AWS
+- **[Configuration Guide](/guides/configuration)** - Advanced configuration options
+
+<Callout type="warning">
+  **Privacy Note**: When analyzing real patient data, ensure you comply with HIPAA, GDPR, and other applicable regulations. Use the PII Detection model to identify and redact sensitive information before sharing results.
+</Callout>

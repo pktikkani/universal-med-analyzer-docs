@@ -1,0 +1,189 @@
+# API Reference
+
+The Universal Medical Text Analyzer provides a RESTful API for document analysis, model management, and result export.
+
+import { Callout } from 'nextra/components'
+
+## Base URL
+
+```
+http://localhost:8000
+```
+
+For production deployments:
+```
+https://your-domain.com
+```
+
+## Authentication
+
+Currently, the API does not require authentication for local development. For production deployments, configure your reverse proxy (nginx, etc.) to handle authentication.
+
+<Callout type="warning">
+  **Production Note**: Always use HTTPS and implement proper authentication before deploying to production with real patient data.
+</Callout>
+
+## Endpoints Overview
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/analyze` | Analyze a document with a specific NER model |
+| `GET` | `/api/models` | List all available NER models |
+| `GET` | `/api/models/{key}` | Get details for a specific model |
+| `POST` | `/api/models/{key}/load` | Load an optional model on-demand |
+| `POST` | `/api/models/{key}/unload` | Unload a model to free memory |
+| `GET` | `/api/export/{analysis_id}` | Export analysis results |
+| `GET` | `/health` | Health check endpoint |
+| `GET` | `/` | API information |
+
+## Request Format
+
+### File Upload
+
+All analysis endpoints accept files via `multipart/form-data`:
+
+```bash
+curl -X POST "http://localhost:8000/api/analyze" \
+  -F "file=@document.pdf" \
+  -F "model_key=disease_recognition"
+```
+
+### Supported File Types
+
+| Extension | MIME Type | Notes |
+|-----------|-----------|-------|
+| `.pdf` | `application/pdf` | Native text extraction, optional OCR |
+| `.docx` | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | Microsoft Word |
+| `.txt` | `text/plain` | Plain text |
+
+## Response Format
+
+All responses are JSON with consistent structure:
+
+### Success Response
+
+```json
+{
+  "status": "success",
+  "data": {
+    // Response data here
+  }
+}
+```
+
+### Error Response
+
+```json
+{
+  "detail": "Error message describing what went wrong",
+  "error_type": "ValidationError"
+}
+```
+
+## Common HTTP Status Codes
+
+| Code | Description |
+|------|-------------|
+| `200` | Success |
+| `201` | Created (analysis stored) |
+| `400` | Bad Request (invalid parameters) |
+| `404` | Not Found (model or analysis not found) |
+| `413` | Payload Too Large (file exceeds limit) |
+| `422` | Unprocessable Entity (validation error) |
+| `500` | Internal Server Error |
+| `503` | Service Unavailable (models not loaded) |
+
+## Rate Limiting
+
+No rate limiting is applied by default. For production, implement rate limiting at your load balancer or reverse proxy.
+
+## Interactive Documentation
+
+The API includes built-in interactive documentation:
+
+- **Swagger UI**: [http://localhost:8000/docs](http://localhost:8000/docs)
+- **ReDoc**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
+
+## SDK Examples
+
+### Python
+
+```python
+import httpx
+
+class MedicalAnalyzerClient:
+    def __init__(self, base_url: str = "http://localhost:8000"):
+        self.base_url = base_url
+        self.client = httpx.AsyncClient()
+
+    async def analyze(
+        self,
+        file_path: str,
+        model_key: str = "disease_recognition",
+        confidence_threshold: float = 0.65
+    ):
+        with open(file_path, "rb") as f:
+            response = await self.client.post(
+                f"{self.base_url}/api/analyze",
+                files={"file": f},
+                data={
+                    "model_key": model_key,
+                    "confidence_threshold": confidence_threshold
+                }
+            )
+        return response.json()
+
+    async def list_models(self):
+        response = await self.client.get(f"{self.base_url}/api/models")
+        return response.json()
+
+    async def health_check(self):
+        response = await self.client.get(f"{self.base_url}/health")
+        return response.json()
+
+# Usage
+client = MedicalAnalyzerClient()
+result = await client.analyze("clinical_notes.pdf", "disease_recognition")
+```
+
+### JavaScript/TypeScript
+
+```typescript
+class MedicalAnalyzerClient {
+  constructor(private baseUrl: string = 'http://localhost:8000') {}
+
+  async analyze(
+    file: File,
+    modelKey: string = 'disease_recognition',
+    confidenceThreshold: number = 0.65
+  ) {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('model_key', modelKey);
+    formData.append('confidence_threshold', confidenceThreshold.toString());
+
+    const response = await fetch(`${this.baseUrl}/api/analyze`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    return response.json();
+  }
+
+  async listModels() {
+    const response = await fetch(`${this.baseUrl}/api/models`);
+    return response.json();
+  }
+
+  async healthCheck() {
+    const response = await fetch(`${this.baseUrl}/health`);
+    return response.json();
+  }
+}
+```
+
+## Next Steps
+
+- [Analyze Endpoint](/api/analyze) - Full documentation for document analysis
+- [Models Endpoint](/api/models) - Model management API
+- [Export Endpoint](/api/export) - Exporting analysis results

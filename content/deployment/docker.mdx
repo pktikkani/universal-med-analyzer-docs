@@ -1,0 +1,219 @@
+# Docker Setup
+
+Deploy the Universal Medical Text Analyzer using Docker containers.
+
+## Prerequisites
+
+- Docker 20.10+
+- Docker Compose v2+
+- NVIDIA Container Toolkit (for GPU support)
+
+## Quick Start
+
+### Build the Image
+
+```bash
+# For production with CUDA
+docker build -t medical-analyzer-api -f Dockerfile.aws .
+
+# Check image size
+docker images medical-analyzer-api
+```
+
+### Run with GPU
+
+```bash
+docker run -d \
+  --name medical-analyzer \
+  --gpus all \
+  -p 8000:8000 \
+  --env-file .env \
+  --restart unless-stopped \
+  medical-analyzer-api
+```
+
+### Run without GPU (CPU mode)
+
+```bash
+docker run -d \
+  --name medical-analyzer \
+  -p 8000:8000 \
+  --env-file .env \
+  -e DEVICE=cpu \
+  --restart unless-stopped \
+  medical-analyzer-api
+```
+
+## Docker Compose
+
+### With GPU Support
+
+```yaml
+# docker-compose.yml
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.aws
+    image: medical-analyzer-api:latest
+    container_name: medical-analyzer-api
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+    ports:
+      - "8000:8000"
+
+    env_file:
+      - .env
+
+    volumes:
+      - huggingface-cache:/app/.cache/huggingface
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  huggingface-cache:
+```
+
+### Run with Compose
+
+```bash
+# Start
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop
+docker-compose down
+```
+
+## Environment Variables
+
+Create a `.env` file:
+
+```env
+DATABASE_URL=libsql://your-database.turso.io
+TURSO_TOKEN=your_token
+ENVIRONMENT=production
+DEVICE=auto
+MAX_LOADED_MODELS=6
+CONFIDENCE_THRESHOLD=0.65
+ALLOWED_ORIGINS=["https://your-frontend.com"]
+```
+
+## Dockerfile Overview
+
+```dockerfile
+# Base: NVIDIA CUDA 11.8
+FROM nvidia/cuda:11.8.0-cudnn8-runtime-ubuntu22.04
+
+# Python 3.12 + UV package manager
+# PyTorch with CUDA support
+# Non-root user for security
+# Health check endpoint
+# 4 workers for production
+```
+
+## Useful Commands
+
+```bash
+# View running containers
+docker ps
+
+# Check logs
+docker logs -f medical-analyzer-api
+
+# Execute command in container
+docker exec -it medical-analyzer-api bash
+
+# Check GPU inside container
+docker exec medical-analyzer-api nvidia-smi
+
+# Restart container
+docker restart medical-analyzer-api
+
+# Remove container
+docker rm -f medical-analyzer-api
+
+# Prune unused images
+docker image prune -a
+```
+
+## Volume Management
+
+### Persist HuggingFace Cache
+
+```bash
+# Create named volume
+docker volume create hf-cache
+
+# Use in run command
+docker run -v hf-cache:/app/.cache/huggingface ...
+```
+
+### Backup Models
+
+```bash
+# Copy cache from container
+docker cp medical-analyzer-api:/app/.cache/huggingface ./hf-backup
+
+# Restore to new container
+docker cp ./hf-backup medical-analyzer-api:/app/.cache/huggingface
+```
+
+## Troubleshooting
+
+### GPU Not Detected
+
+```bash
+# Verify NVIDIA runtime
+docker info | grep -i nvidia
+
+# Test GPU access
+docker run --rm --gpus all nvidia/cuda:11.8.0-base-ubuntu22.04 nvidia-smi
+```
+
+### Container Won't Start
+
+```bash
+# Check logs
+docker logs medical-analyzer-api
+
+# Run interactively to debug
+docker run -it --rm medical-analyzer-api bash
+```
+
+### Out of Memory
+
+```bash
+# Check memory usage
+docker stats medical-analyzer-api
+
+# Limit memory
+docker run -m 8g --memory-swap 16g ...
+```
+
+## Multi-Architecture Build
+
+```bash
+# Build for multiple platforms
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  -t your-registry/medical-analyzer-api:latest \
+  --push .
+```

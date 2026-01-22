@@ -1,0 +1,88 @@
+# Changelog
+
+All notable changes to the Universal Medical Text Analyzer.
+
+## [1.0.0] - 2026-01-22
+
+### Added
+
+- **Multi-Device Support** - Auto-detection of CUDA (NVIDIA), MPS (Apple Silicon), and CPU
+- **6 Core NER Models** - Disease, Pharmaceutical, Anatomy, Pathology, Genomic, PII Detection
+- **4 Optional Models** - Procedure, Device, Temporal, Negation (on-demand loading)
+- **Document Support** - PDF, DOCX, TXT file analysis
+- **OCR Integration** - Mistral Vision for scanned document text extraction
+- **Export Options** - JSON, CSV, and formatted reports
+- **Web UI** - Next.js frontend with dark mode support
+- **API Documentation** - Interactive Swagger and ReDoc endpoints
+- **AWS Deployment** - Optimized for g5.2xlarge with NVIDIA A10G
+- **Docker Support** - Production-ready Docker images with CUDA
+
+### Technical Details
+
+- FastAPI backend with async request handling
+- PyTorch with GPU acceleration (CUDA 11.8 / MPS)
+- Turso (libSQL) database for analysis storage
+- ~1.2 GB memory for 6 core models
+- ~80-150ms inference time per request
+
+---
+
+## Roadmap
+
+### v1.1.0 (Planned)
+
+- Batch processing queue
+- Custom model fine-tuning support
+- Multi-language support (Spanish, German, French)
+- Enhanced PII redaction with replacement tokens
+
+### v1.2.0 (Planned)
+
+- Real-time streaming results
+- Webhook notifications
+- Model performance analytics
+- A/B testing for threshold optimization
+
+### v2.0.0 (Future)
+
+- Relation extraction (drug-disease associations)
+- Document summarization
+- Clinical coding (ICD-10, SNOMED CT)
+- FHIR resource generation
+
+---
+
+## Version History
+
+| Version | Date | Highlights |
+|---------|------|------------|
+| 1.0.0 | 2026-01-22 | Initial release with multi-device support |
+
+---
+
+## Upgrade Notes
+
+### From Beta to 1.0.0
+
+If you were using a beta version:
+
+1. Update environment variables:
+   ```diff
+   - DEVICE=mps
+   + DEVICE=auto
+   ```
+
+2. Update dependencies:
+   ```bash
+   uv sync --upgrade
+   ```
+
+3. Database schema is unchanged - no migration needed.
+
+---
+
+## Contributing
+
+We welcome contributions! See [CONTRIBUTING.md](https://github.com/your-org/universal-med-analyzer/blob/main/CONTRIBUTING.md) for guidelines.
+
+Report issues at [GitHub Issues](https://github.com/your-org/universal-med-analyzer/issues).

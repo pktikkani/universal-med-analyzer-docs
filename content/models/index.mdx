@@ -1,0 +1,145 @@
+# NER Models Overview
+
+The Universal Medical Text Analyzer uses specialized Named Entity Recognition (NER) models trained on medical and clinical text. Each model is optimized for specific entity types.
+
+import { Cards, Callout } from 'nextra/components'
+
+## Core Models (Pre-loaded)
+
+These six models are loaded at startup for instant analysis:
+
+<Cards>
+  <Cards.Card title="Disease Recognition" href="/models/disease-recognition" />
+  <Cards.Card title="Pharmaceutical Identifier" href="/models/pharmaceutical" />
+  <Cards.Card title="Anatomy Detector" href="/models/anatomy" />
+  <Cards.Card title="Pathology Detector" href="/models/pathology" />
+  <Cards.Card title="Genomic Extractor" href="/models/genomic" />
+  <Cards.Card title="PII Detection" href="/models/pii-detection" />
+</Cards>
+
+## Model Specifications
+
+| Model | Parameters | Size | Entity Types | Avg. Inference |
+|-------|------------|------|--------------|----------------|
+| Disease Recognition | 434M | ~500 MB | DISEASE, SYMPTOM | 25ms |
+| Pharmaceutical Identifier | 434M | ~500 MB | DRUG, DOSAGE, ROUTE | 25ms |
+| Anatomy Detector | 560M | ~650 MB | ANATOMY, ORGAN | 30ms |
+| Pathology Detector | 434M | ~500 MB | PATHOLOGY, LAB_VALUE | 25ms |
+| Genomic Extractor | 434M | ~500 MB | GENE, MUTATION, VARIANT | 25ms |
+| PII Detection | 434M | ~500 MB | NAME, DATE, ID, LOCATION | 25ms |
+
+## Memory Requirements
+
+<Callout type="info">
+  All 6 core models combined use approximately **1.2 GB** of GPU memory (VRAM) or system RAM.
+</Callout>
+
+### By Platform
+
+| Platform | Core Models (6) | All Models (10) |
+|----------|-----------------|-----------------|
+| Apple Silicon (MPS) | ~1.2 GB RAM | ~2.0 GB RAM |
+| NVIDIA GPU (CUDA) | ~1.2 GB VRAM | ~2.0 GB VRAM |
+| CPU | ~1.5 GB RAM | ~2.5 GB RAM |
+
+## Confidence Threshold
+
+Each entity extraction includes a confidence score between 0.0 and 1.0. The default threshold is **0.65** (65%).
+
+```python
+# Adjust threshold for your use case
+response = await client.post(
+    "/api/analyze",
+    data={
+        "model_key": "disease_recognition",
+        "confidence_threshold": 0.80  # Higher precision, fewer results
+    }
+)
+```
+
+### Recommended Thresholds
+
+| Use Case | Threshold | Trade-off |
+|----------|-----------|-----------|
+| Research / Exploration | 0.50 | More entities, may include false positives |
+| Production / Default | 0.65 | Balanced precision and recall |
+| Clinical / High Stakes | 0.80 | Fewer entities, higher accuracy |
+| Compliance / PII | 0.90 | Minimal false positives |
+
+## Model Selection Guide
+
+Choose the right model(s) for your use case:
+
+### Clinical Trial Data (CROs)
+
+```
+Recommended: Disease Recognition + Pharmaceutical Identifier + PII Detection
+```
+
+Extract adverse events, concomitant medications, and de-identify patient data.
+
+### Pharmacovigilance (Pharma R&D)
+
+```
+Recommended: Disease Recognition + Pharmaceutical Identifier + Pathology Detector
+```
+
+Monitor drug safety, detect side effects, and correlate with lab findings.
+
+### Clinical Notes (Transcription)
+
+```
+Recommended: All 6 Core Models
+```
+
+Comprehensive tagging of all medical entities in clinical documentation.
+
+### Genomic Research
+
+```
+Recommended: Genomic Extractor + Disease Recognition
+```
+
+Link genetic variants to diseases and conditions.
+
+## Using Multiple Models
+
+You can analyze a document with multiple models in a single request:
+
+```python
+# Analyze with multiple models
+models = ["disease_recognition", "pharmaceutical", "pii_detection"]
+
+results = []
+for model in models:
+    response = await client.post(
+        "/api/analyze",
+        files={"file": document},
+        data={"model_key": model}
+    )
+    results.append(response.json())
+
+# Combine entities from all models
+all_entities = []
+for result in results:
+    all_entities.extend(result["entities"])
+```
+
+Or use the batch endpoint:
+
+```bash
+curl -X POST "http://localhost:8000/api/analyze/batch" \
+  -F "file=@clinical_notes.pdf" \
+  -F "models=disease_recognition,pharmaceutical,pii_detection"
+```
+
+## Optional Models
+
+Four additional specialized models can be loaded on-demand:
+
+- **Clinical Procedure Detector** - Surgical and diagnostic procedures
+- **Medical Device Identifier** - Medical devices and equipment
+- **Temporal Expression Extractor** - Dates, durations, frequencies
+- **Negation Detector** - Identifies negated findings
+
+See [Optional Models](/models/optional-models) for details.

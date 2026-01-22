@@ -1,0 +1,145 @@
+/* Universal Medical Text Analyzer Docs - Custom Theme */
+/* Oatmeal-Taupe color palette matching the main UI */
+
+:root {
+  /* Primary Taupe Colors */
+  --taupe-50: #faf9f7;
+  --taupe-100: #f5f3ef;
+  --taupe-200: #e8e4dc;
+  --taupe-300: #d5cfc3;
+  --taupe-400: #b8ae9e;
+  --taupe-500: #9c8f7c;
+  --taupe-600: #8a7d6b;
+  --taupe-700: #736859;
+  --taupe-800: #5f564b;
+  --taupe-900: #4e473f;
+  --taupe-950: #2a2521;
+
+  /* Nextra Theme Overrides */
+  --nextra-primary-hue: 30deg;
+  --nextra-primary-saturation: 20%;
+}
+
+/* Light mode customization */
+html:not(.dark) {
+  --shiki-color-text: var(--taupe-900);
+  --shiki-color-background: var(--taupe-100);
+}
+
+/* Dark mode customization */
+html.dark {
+  --shiki-color-text: var(--taupe-100);
+  --shiki-color-background: var(--taupe-900);
+}
+
+/* Custom link colors */
+a {
+  color: var(--taupe-700);
+}
+
+html.dark a {
+  color: var(--taupe-300);
+}
+
+/* Banner styling */
+.nextra-banner {
+  background: linear-gradient(90deg, var(--taupe-600), var(--taupe-700));
+}
+
+/* Callout styling */
+.nextra-callout {
+  border-radius: 8px;
+}
+
+/* Card hover effect */
+.nextra-card:hover {
+  border-color: var(--taupe-400);
+}
+
+html.dark .nextra-card:hover {
+  border-color: var(--taupe-500);
+}
+
+/* Table styling */
+table {
+  border-color: var(--taupe-200);
+}
+
+html.dark table {
+  border-color: var(--taupe-700);
+}
+
+th {
+  background-color: var(--taupe-100);
+}
+
+html.dark th {
+  background-color: var(--taupe-800);
+}
+
+/* Code block styling */
+pre {
+  border-radius: 8px;
+}
+
+code {
+  border-radius: 4px;
+}
+
+/* Sidebar active item */
+.nextra-sidebar-container li.active > a {
+  background-color: var(--taupe-100);
+  color: var(--taupe-900);
+}
+
+html.dark .nextra-sidebar-container li.active > a {
+  background-color: var(--taupe-800);
+  color: var(--taupe-100);
+}
+
+/* Button styling */
+button, .nextra-button {
+  border-radius: 6px;
+}
+
+/* Footer styling */
+footer {
+  border-top-color: var(--taupe-200);
+}
+
+html.dark footer {
+  border-top-color: var(--taupe-700);
+}
+
+/* Search input */
+.nextra-search input {
+  border-radius: 8px;
+}
+
+/* Smooth transitions */
+* {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--taupe-100);
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: var(--taupe-900);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--taupe-400);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--taupe-500);
+}

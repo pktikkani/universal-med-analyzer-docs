@@ -1,0 +1,148 @@
+# AWS Production Deployment
+
+Deploy the Universal Medical Text Analyzer to AWS g5.2xlarge with NVIDIA A10G GPU.
+
+## Instance Specifications
+
+### AWS g5.2xlarge
+
+| Specification | Value |
+|--------------|-------|
+| **vCPUs** | 8 cores (AMD EPYC 7R32) |
+| **RAM** | 32 GB |
+| **GPU** | 1x NVIDIA A10G (24 GB VRAM) |
+| **Storage** | EBS-optimized (up to 10 Gbps) |
+| **Network** | Up to 10 Gbps |
+| **Cost** | ~$1.21/hour (~$873/month) |
+
+## Quick Start
+
+### 1. Launch Instance
+
+- **AMI**: Deep Learning AMI GPU PyTorch 2.1.0 (Ubuntu 22.04)
+- **Instance**: g5.2xlarge
+- **Storage**: 100 GB gp3 EBS
+- **Security Group**: Ports 22, 8000, 443
+
+### 2. Connect via SSH
+
+```bash
+ssh -i your-key.pem ubuntu@<instance-ip>
+```
+
+### 3. Install Docker & NVIDIA Toolkit
+
+```bash
+# Install Docker
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+sudo usermod -aG docker ubuntu
+newgrp docker
+
+# Install NVIDIA Container Toolkit
+distribution=$(. /etc/os-release;echo $ID$VERSION_ID)
+curl -s -L https://nvidia.github.io/nvidia-docker/gpgkey | sudo apt-key add -
+curl -s -L https://nvidia.github.io/nvidia-docker/$distribution/nvidia-docker.list | \
+  sudo tee /etc/apt/sources.list.d/nvidia-docker.list
+
+sudo apt update
+sudo apt install -y nvidia-container-toolkit
+sudo systemctl restart docker
+```
+
+### 4. Verify GPU Access
+
+```bash
+docker run --rm --gpus all nvidia/cuda:11.8.0-base-ubuntu22.04 nvidia-smi
+```
+
+### 5. Deploy Application
+
+```bash
+# Clone repository
+git clone https://github.com/your-org/universal-med-analyzer-api
+cd universal-med-analyzer-api
+
+# Configure environment
+cp .env.aws.example .env
+nano .env  # Add your credentials
+
+# Build and run
+docker-compose -f docker-compose.aws.yml up -d
+```
+
+### 6. Verify Deployment
+
+```bash
+# Check logs
+docker-compose -f docker-compose.aws.yml logs -f
+
+# Test health endpoint
+curl http://localhost:8000/health
+```
+
+## Environment Configuration
+
+```env
+# Database
+DATABASE_URL=libsql://your-production-database.turso.io
+TURSO_TOKEN=your_production_token
+
+# Application
+ENVIRONMENT=production
+LOG_LEVEL=INFO
+DEVICE=auto  # Auto-detects CUDA
+
+# Model Configuration
+MAX_LOADED_MODELS=10  # Load all models (24 GB VRAM available)
+
+# CORS
+ALLOWED_ORIGINS=["https://your-frontend.com"]
+```
+
+## Expected Performance
+
+| Metric | Value |
+|--------|-------|
+| Model Load Time | 3-5 seconds |
+| Inference Speed | ~80ms/request |
+| Memory Usage | ~2 GB VRAM |
+| Concurrent Requests | 8-12 |
+
+## Monitoring
+
+### GPU Usage
+
+```bash
+watch -n 1 nvidia-smi
+```
+
+### Container Logs
+
+```bash
+docker-compose -f docker-compose.aws.yml logs -f
+```
+
+### Health Check
+
+```bash
+curl http://localhost:8000/health
+```
+
+## Cost Optimization
+
+| Option | Cost/Month | Savings |
+|--------|------------|---------|
+| On-Demand | $873 | - |
+| 1-Year Reserved | $525 | 40% |
+| 3-Year Reserved | $314 | 64% |
+| Spot Instance | ~$260 | 70% |
+
+## Security Checklist
+
+- [ ] Use HTTPS with SSL certificate
+- [ ] Restrict security group to known IPs
+- [ ] Enable CloudWatch logging
+- [ ] Use AWS Secrets Manager for credentials
+- [ ] Enable EBS encryption
+- [ ] Regular security updates

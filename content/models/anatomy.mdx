@@ -1,0 +1,88 @@
+# Anatomy Detector
+
+The Anatomy Detector model identifies anatomical structures, body parts, and organ systems in clinical text.
+
+## Overview
+
+| Property | Value |
+|----------|-------|
+| **Model Key** | `anatomy` |
+| **Parameters** | 560M |
+| **Memory Usage** | ~650 MB |
+| **Entity Types** | ANATOMY, ORGAN, SYSTEM, TISSUE |
+| **Avg. Inference** | 30ms per request |
+| **Pre-loaded** | Yes (core model) |
+
+## Entity Types
+
+### ANATOMY
+General anatomical structures.
+
+**Examples:**
+- left ventricle
+- femoral artery
+- cervical spine
+- frontal lobe
+
+### ORGAN
+Specific organs.
+
+**Examples:**
+- liver
+- heart
+- kidney
+- lung
+
+### SYSTEM
+Body systems.
+
+**Examples:**
+- cardiovascular system
+- nervous system
+- respiratory system
+
+### TISSUE
+Tissue types.
+
+**Examples:**
+- muscle tissue
+- epithelial tissue
+- connective tissue
+
+## Usage
+
+```bash
+curl -X POST "http://localhost:8000/api/analyze" \
+  -F "file=@radiology_report.pdf" \
+  -F "model_key=anatomy" \
+  -F "confidence_threshold=0.65"
+```
+
+## Example Output
+
+Input text:
+```
+MRI of the brain reveals a 2cm lesion in the left frontal lobe.
+The lateral ventricles appear normal. No abnormalities noted in
+the cerebellum or brainstem.
+```
+
+Output:
+```json
+{
+  "entities": [
+    {"label": "ORGAN", "text": "brain", "confidence": 0.98},
+    {"label": "ANATOMY", "text": "left frontal lobe", "confidence": 0.95},
+    {"label": "ANATOMY", "text": "lateral ventricles", "confidence": 0.94},
+    {"label": "ANATOMY", "text": "cerebellum", "confidence": 0.96},
+    {"label": "ANATOMY", "text": "brainstem", "confidence": 0.95}
+  ]
+}
+```
+
+## Use Cases
+
+- **Radiology Reports** - Extract anatomical mentions from imaging studies
+- **Surgical Notes** - Identify anatomical landmarks and structures
+- **Pathology Reports** - Tag anatomical locations of findings
+- **Research** - Mine literature for anatomical relationships

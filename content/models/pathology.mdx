@@ -1,0 +1,90 @@
+# Pathology Detector
+
+The Pathology Detector model extracts pathology findings, lab results, and histological terms from clinical text.
+
+## Overview
+
+| Property | Value |
+|----------|-------|
+| **Model Key** | `pathology` |
+| **Parameters** | 434M |
+| **Memory Usage** | ~500 MB |
+| **Entity Types** | PATHOLOGY, LAB_VALUE, FINDING, MEASUREMENT |
+| **Avg. Inference** | 25ms per request |
+| **Pre-loaded** | Yes (core model) |
+
+## Entity Types
+
+### PATHOLOGY
+Pathological findings and diagnoses.
+
+**Examples:**
+- adenocarcinoma
+- fibrosis
+- necrosis
+- inflammation
+
+### LAB_VALUE
+Laboratory test results.
+
+**Examples:**
+- HbA1c 7.2%
+- creatinine 1.4 mg/dL
+- WBC 12,000/μL
+- TSH 2.5 mIU/L
+
+### FINDING
+Clinical and diagnostic findings.
+
+**Examples:**
+- positive margins
+- grade 2 tumor
+- stage IIIA
+- well-differentiated
+
+### MEASUREMENT
+Size and quantity measurements.
+
+**Examples:**
+- 2.5 cm
+- 15mm diameter
+- 3x4x2 cm mass
+
+## Usage
+
+```python
+result = await analyze(
+    file="pathology_report.pdf",
+    model_key="pathology",
+    confidence_threshold=0.70
+)
+```
+
+## Example Output
+
+Input text:
+```
+Surgical pathology shows moderately differentiated adenocarcinoma,
+measuring 2.3 cm in greatest dimension. Margins are negative.
+Ki-67 proliferation index is 25%. HER2 is negative (IHC 1+).
+```
+
+Output:
+```json
+{
+  "entities": [
+    {"label": "PATHOLOGY", "text": "moderately differentiated adenocarcinoma", "confidence": 0.96},
+    {"label": "MEASUREMENT", "text": "2.3 cm", "confidence": 0.94},
+    {"label": "FINDING", "text": "Margins are negative", "confidence": 0.92},
+    {"label": "LAB_VALUE", "text": "Ki-67 proliferation index is 25%", "confidence": 0.91},
+    {"label": "LAB_VALUE", "text": "HER2 is negative (IHC 1+)", "confidence": 0.89}
+  ]
+}
+```
+
+## Use Cases
+
+- **Pathology Report Analysis** - Extract key findings from biopsy reports
+- **Lab Result Extraction** - Parse laboratory values from clinical notes
+- **Cancer Registry** - Extract staging and grading information
+- **Research Data Mining** - Identify pathological patterns across cohorts

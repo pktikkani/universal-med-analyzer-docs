@@ -1,0 +1,105 @@
+# Pharmaceutical Identifier
+
+The Pharmaceutical Identifier model detects medications, drugs, dosages, and routes of administration in clinical text.
+
+## Overview
+
+| Property | Value |
+|----------|-------|
+| **Model Key** | `pharmaceutical` |
+| **Parameters** | 434M |
+| **Memory Usage** | ~500 MB |
+| **Entity Types** | DRUG, DOSAGE, ROUTE, FREQUENCY |
+| **Avg. Inference** | 25ms per request |
+| **Pre-loaded** | Yes (core model) |
+
+## Entity Types
+
+### DRUG
+Medication names, brand names, and generic drug names.
+
+**Examples:**
+- Metformin
+- Lisinopril
+- Atorvastatin (Lipitor)
+- Insulin glargine
+
+### DOSAGE
+Drug dosages and quantities.
+
+**Examples:**
+- 500mg
+- 10mg daily
+- 2 tablets
+- 100 units
+
+### ROUTE
+Administration routes.
+
+**Examples:**
+- oral
+- intravenous (IV)
+- subcutaneous
+- intramuscular
+
+### FREQUENCY
+Dosing frequency.
+
+**Examples:**
+- twice daily
+- BID
+- every 8 hours
+- PRN
+
+## Usage
+
+```python
+import httpx
+
+response = await httpx.post(
+    "http://localhost:8000/api/analyze",
+    files={"file": open("prescription.pdf", "rb")},
+    data={
+        "model_key": "pharmaceutical",
+        "confidence_threshold": 0.65
+    }
+)
+
+result = response.json()
+for entity in result["entities"]:
+    print(f"[{entity['label']}] {entity['text']} ({entity['confidence']:.0%})")
+```
+
+## Example Output
+
+Input text:
+```
+Patient started on Metformin 500mg twice daily for diabetes management.
+Also prescribed Lisinopril 10mg daily for hypertension. Continue Atorvastatin
+20mg at bedtime for cholesterol.
+```
+
+Output:
+```json
+{
+  "entities": [
+    {"label": "DRUG", "text": "Metformin", "confidence": 0.97},
+    {"label": "DOSAGE", "text": "500mg", "confidence": 0.95},
+    {"label": "FREQUENCY", "text": "twice daily", "confidence": 0.92},
+    {"label": "DRUG", "text": "Lisinopril", "confidence": 0.96},
+    {"label": "DOSAGE", "text": "10mg", "confidence": 0.94},
+    {"label": "FREQUENCY", "text": "daily", "confidence": 0.91},
+    {"label": "DRUG", "text": "Atorvastatin", "confidence": 0.95},
+    {"label": "DOSAGE", "text": "20mg", "confidence": 0.93}
+  ]
+}
+```
+
+## Use Cases
+
+- **Medication Reconciliation** - Extract all medications from clinical notes
+- **Drug Interaction Checking** - Identify drugs for interaction analysis
+- **Pharmacovigilance** - Monitor drug mentions in adverse event reports
+- **Prescription Verification** - Validate dosages and frequencies
+
+> **Tip:** Combine with Disease Recognition to correlate medications with conditions.

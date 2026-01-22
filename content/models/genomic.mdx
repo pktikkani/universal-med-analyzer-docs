@@ -1,0 +1,91 @@
+# Genomic Extractor
+
+The Genomic Extractor model identifies genes, mutations, variants, and genetic markers in clinical and research text.
+
+## Overview
+
+| Property | Value |
+|----------|-------|
+| **Model Key** | `genomic` |
+| **Parameters** | 434M |
+| **Memory Usage** | ~500 MB |
+| **Entity Types** | GENE, MUTATION, VARIANT, PROTEIN |
+| **Avg. Inference** | 25ms per request |
+| **Pre-loaded** | Yes (core model) |
+
+## Entity Types
+
+### GENE
+Gene names and symbols.
+
+**Examples:**
+- BRCA1
+- TP53
+- EGFR
+- KRAS
+
+### MUTATION
+Specific mutations.
+
+**Examples:**
+- V600E
+- exon 19 deletion
+- T790M
+- c.1799T>A
+
+### VARIANT
+Genetic variants.
+
+**Examples:**
+- rs1234567
+- p.Gly12Asp
+- IVS2+1G>A
+
+### PROTEIN
+Protein names.
+
+**Examples:**
+- p53 protein
+- HER2
+- PD-L1
+
+## Usage
+
+```python
+result = await analyze(
+    file="genetic_report.pdf",
+    model_key="genomic",
+    confidence_threshold=0.70
+)
+```
+
+## Example Output
+
+Input text:
+```
+Molecular testing reveals EGFR exon 19 deletion (p.E746_A750del).
+KRAS and BRAF are wild-type. ALK rearrangement is negative.
+PD-L1 TPS is 80%.
+```
+
+Output:
+```json
+{
+  "entities": [
+    {"label": "GENE", "text": "EGFR", "confidence": 0.97},
+    {"label": "MUTATION", "text": "exon 19 deletion", "confidence": 0.95},
+    {"label": "VARIANT", "text": "p.E746_A750del", "confidence": 0.93},
+    {"label": "GENE", "text": "KRAS", "confidence": 0.96},
+    {"label": "GENE", "text": "BRAF", "confidence": 0.95},
+    {"label": "GENE", "text": "ALK", "confidence": 0.94},
+    {"label": "PROTEIN", "text": "PD-L1", "confidence": 0.92}
+  ]
+}
+```
+
+## Use Cases
+
+- **Precision Medicine** - Match patients to targeted therapies
+- **Clinical Trial Matching** - Identify eligible patients based on mutations
+- **Research** - Mine literature for gene-disease associations
+- **Variant Annotation** - Extract variants for database curation

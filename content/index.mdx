@@ -1,0 +1,113 @@
+# Universal Medical Text Analyzer
+
+**Advanced medical entity recognition powered by state-of-the-art NER models.**
+
+The Universal Medical Text Analyzer is a production-ready platform for extracting structured medical entities from clinical documents. It combines multiple specialized Named Entity Recognition (NER) models to identify diseases, medications, anatomical structures, pathology findings, genomic markers, and protected health information (PHI/PII).
+
+## Quick Links
+
+- **[Getting Started](/getting-started)** - Install and run the analyzer
+- **[NER Models](/models)** - Learn about each model's capabilities
+- **[API Reference](/api)** - Full API documentation
+- **[Deployment Guide](/deployment)** - Deploy to production
+
+## Key Features
+
+### 6 Core NER Models Pre-loaded
+
+The analyzer comes with six specialized models ready for instant analysis:
+
+| Model | Purpose | Entity Types |
+|-------|---------|--------------|
+| **Disease Recognition** | Identify diseases and conditions | Disease names, syndromes, disorders |
+| **Pharmaceutical Identifier** | Detect medications and drugs | Drug names, dosages, routes |
+| **Anatomy Detector** | Find anatomical structures | Body parts, organs, systems |
+| **Pathology Detector** | Extract pathology findings | Lab results, histology terms |
+| **Genomic Extractor** | Identify genetic entities | Genes, mutations, variants |
+| **PII Detection** | Protect patient privacy | Names, dates, IDs, locations |
+
+### GPU Accelerated
+
+Automatic hardware detection ensures optimal performance:
+
+- **NVIDIA CUDA** - For production deployments on AWS g5.2xlarge or similar
+- **Apple MPS** - For development on Apple Silicon (M1/M2/M3/M4)
+- **CPU Fallback** - Works anywhere, even without GPU
+
+### Multi-Format Support
+
+Upload documents in multiple formats:
+
+- **PDF** - Native text extraction with optional OCR for scanned documents
+- **DOCX** - Microsoft Word document support
+- **TXT** - Plain text files
+
+## Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Universal Medical Analyzer                │
+├─────────────────────────────────────────────────────────────┤
+│  Frontend (Next.js)          │  Backend (FastAPI)           │
+│  ├── Upload Interface        │  ├── Document Processing     │
+│  ├── Model Selection         │  ├── NER Model Manager       │
+│  ├── Results Visualization   │  ├── Entity Extraction       │
+│  └── Export Options          │  └── Database (Turso)        │
+├─────────────────────────────────────────────────────────────┤
+│                    NER Model Layer                          │
+│  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐           │
+│  │ Disease │ │ Pharma  │ │ Anatomy │ │Pathology│  + 2 more │
+│  └─────────┘ └─────────┘ └─────────┘ └─────────┘           │
+├─────────────────────────────────────────────────────────────┤
+│  Hardware Layer: CUDA (NVIDIA) │ MPS (Apple) │ CPU         │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## Target Industries
+
+The Universal Medical Text Analyzer is designed for:
+
+- **Contract Research Organizations (CROs)** - Clinical trial data extraction and adverse event detection
+- **Pharmaceutical R&D** - Pharmacovigilance, drug safety monitoring, and compound analysis
+- **Medical Transcription Services** - Automated entity tagging in clinical notes
+- **Healthcare IT** - EHR data enrichment and clinical decision support
+- **Research Institutions** - Biomedical literature mining and data extraction
+
+## Quick Start
+
+```bash
+# Clone the repository
+git clone https://github.com/your-org/universal-med-analyzer-api
+cd universal-med-analyzer-api
+
+# Install dependencies
+uv sync
+
+# Configure environment
+cp .env.local.example .env
+# Edit .env with your credentials
+
+# Start the API
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+Then open [http://localhost:8000/docs](http://localhost:8000/docs) to access the interactive API documentation.
+
+## Performance
+
+| Metric | Apple M4 Max | AWS g5.2xlarge |
+|--------|--------------|----------------|
+| Model Load Time | 8-10 seconds | 3-5 seconds |
+| Inference Speed | ~150ms/request | ~80ms/request |
+| Concurrent Requests | 4-6 | 8-12 |
+| Memory Usage | ~1.2 GB RAM | ~2 GB VRAM |
+
+## License
+
+Universal Medical Text Analyzer is available under the MIT License. See [LICENSE](https://github.com/your-org/universal-med-analyzer/blob/main/LICENSE) for details.
+
+## Support
+
+- **Documentation**: You're reading it!
+- **GitHub Issues**: [Report bugs or request features](https://github.com/your-org/universal-med-analyzer/issues)
+- **Email**: support@your-org.com

@@ -1,0 +1,194 @@
+# Deployment Overview
+
+The Universal Medical Text Analyzer supports multiple deployment configurations, from local development to production cloud deployments.
+
+## Deployment Options
+
+- **[Local Development](/deployment/local)** - Set up on your machine
+- **[AWS Production](/deployment/aws)** - Deploy to g5.2xlarge with NVIDIA GPU
+- **[Docker Setup](/deployment/docker)** - Container-based deployment
+
+## Hardware Requirements
+
+### Minimum Requirements
+
+| Component | Requirement |
+|-----------|-------------|
+| **CPU** | 4 cores |
+| **RAM** | 8 GB |
+| **Storage** | 20 GB SSD |
+| **GPU** | Optional (CPU mode available) |
+
+### Recommended Requirements
+
+| Component | Development | Production |
+|-----------|-------------|------------|
+| **CPU** | Apple M1+ or Intel i7 | 8+ cores |
+| **RAM** | 16 GB | 32 GB |
+| **GPU** | Apple Silicon or NVIDIA | NVIDIA A10G or better |
+| **Storage** | 50 GB SSD | 100 GB SSD |
+
+## Platform Comparison
+
+| Feature | Local (M4 Max) | AWS g5.2xlarge |
+|---------|----------------|----------------|
+| **GPU** | Apple MPS | NVIDIA A10G (CUDA) |
+| **VRAM** | Shared (128 GB RAM) | 24 GB dedicated |
+| **Model Load** | 8-10 seconds | 3-5 seconds |
+| **Inference** | ~150ms | ~80ms |
+| **Concurrent Requests** | 4-6 | 8-12 |
+| **Cost** | $0 | ~$873/month |
+
+## Auto Device Detection
+
+The analyzer automatically detects the best available hardware:
+
+```
+Priority: CUDA (NVIDIA) → MPS (Apple) → CPU
+```
+
+Configure in your `.env`:
+
+```env
+# Auto-detect (recommended)
+DEVICE=auto
+
+# Or force specific device
+DEVICE=cuda   # NVIDIA GPU only
+DEVICE=mps    # Apple Silicon only
+DEVICE=cpu    # CPU only
+```
+
+## Quick Start by Platform
+
+### macOS (Apple Silicon)
+
+```bash
+# Clone and install
+git clone https://github.com/your-org/universal-med-analyzer-api
+cd universal-med-analyzer-api
+uv sync
+
+# Configure and run
+cp .env.local.example .env
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+### AWS g5.2xlarge
+
+```bash
+# SSH to instance
+ssh -i key.pem ubuntu@<ip>
+
+# Install Docker + NVIDIA toolkit
+curl -fsSL https://get.docker.com | sudo sh
+sudo apt install nvidia-container-toolkit
+
+# Clone and run
+git clone https://github.com/your-org/universal-med-analyzer-api
+cd universal-med-analyzer-api
+cp .env.aws.example .env
+docker-compose -f docker-compose.aws.yml up -d
+```
+
+### Docker (Any Platform)
+
+```bash
+# Build image
+docker build -t medical-analyzer-api -f Dockerfile.aws .
+
+# Run with GPU (if available)
+docker run --gpus all -p 8000:8000 --env-file .env medical-analyzer-api
+
+# Run without GPU
+docker run -p 8000:8000 --env-file .env -e DEVICE=cpu medical-analyzer-api
+```
+
+## Environment Configuration
+
+### Required Variables
+
+```env
+# Database (Turso)
+DATABASE_URL=libsql://your-database.turso.io
+TURSO_TOKEN=your_token_here
+
+# Application
+ENVIRONMENT=production  # or "development"
+DEVICE=auto
+```
+
+### Optional Variables
+
+```env
+# OCR for scanned documents
+MISTRAL_API_KEY=your_mistral_key
+
+# Faster model downloads
+HF_TOKEN=your_huggingface_token
+
+# Model configuration
+MAX_LOADED_MODELS=6
+CONFIDENCE_THRESHOLD=0.65
+
+# CORS
+ALLOWED_ORIGINS=["https://your-frontend.com"]
+```
+
+## Security Considerations
+
+> **Warning: Production Security Checklist**
+
+- [ ] Enable HTTPS with valid SSL certificate
+- [ ] Configure authentication at reverse proxy
+- [ ] Restrict CORS to your frontend domain
+- [ ] Use secrets management (AWS Secrets Manager, etc.)
+- [ ] Enable CloudWatch or similar logging
+- [ ] Regular security updates
+- [ ] Network isolation (VPC, security groups)
+
+## Monitoring
+
+### Health Check
+
+```bash
+curl http://localhost:8000/health
+```
+
+```json
+{
+  "status": "healthy",
+  "device": "cuda",
+  "loaded_models": 6,
+  "memory_usage_mb": 1200,
+  "ram_available_gb": 28
+}
+```
+
+### GPU Monitoring
+
+**NVIDIA:**
+```bash
+watch -n 1 nvidia-smi
+```
+
+**Apple Silicon:**
+```bash
+# Use Activity Monitor or:
+sudo powermetrics --samplers gpu_power
+```
+
+## Scaling
+
+For high-traffic deployments:
+
+1. **Horizontal Scaling** - Multiple API instances behind load balancer
+2. **Model Caching** - Shared model cache across instances
+3. **Request Queuing** - Redis queue for batch processing
+4. **Auto-scaling** - Scale based on GPU utilization or request queue
+
+## Next Steps
+
+- [Local Development](/deployment/local) - Detailed local setup guide
+- [AWS Deployment](/deployment/aws) - Production deployment on AWS
+- [Docker Setup](/deployment/docker) - Container-based deployment
