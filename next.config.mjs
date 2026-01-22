@@ -1,9 +1,6 @@
 import nextra from 'nextra'
 
-const withNextra = nextra({
-  contentDirBasePath: '/',
-  defaultShowCopyCode: true
-})
+const withNextra = nextra({})
 
 export default withNextra({
   reactStrictMode: true
