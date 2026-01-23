@@ -5,5 +5,6 @@ export default {
   anatomy: 'Anatomy Detector',
   pathology: 'Pathology Detector',
   genomic: 'Genomic Extractor',
-  'pii-detection': 'PII Detection'
+  'pii-detection': 'PII Detection',
+  'optional-models': 'Optional Models'
 }

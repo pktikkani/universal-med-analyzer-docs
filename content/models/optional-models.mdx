@@ -1,0 +1,306 @@
+# Optional Models
+
+These specialized models are not pre-loaded at startup to conserve memory. They are loaded on-demand when first requested and remain in memory for subsequent requests.
+
+import { Callout, Tabs } from 'nextra/components'
+
+<Callout type="info">
+  Optional models add approximately **200 MB** each to memory usage when loaded.
+</Callout>
+
+## Clinical Procedure Detector
+
+Identifies surgical procedures, diagnostic tests, and therapeutic interventions.
+
+### Entity Types
+
+| Entity | Description | Examples |
+|--------|-------------|----------|
+| `PROCEDURE` | Surgical or therapeutic procedure | appendectomy, coronary bypass, dialysis |
+| `DIAGNOSTIC_TEST` | Diagnostic examination | MRI, CT scan, blood panel |
+| `INTERVENTION` | Clinical intervention | intubation, catheterization |
+
+### Example Usage
+
+```python
+response = await client.post(
+    "/api/analyze",
+    data={
+        "text": "Patient underwent laparoscopic cholecystectomy following abnormal HIDA scan.",
+        "model_key": "clinical_procedure"
+    }
+)
+```
+
+### Sample Output
+
+```json
+{
+  "entities": [
+    {
+      "text": "laparoscopic cholecystectomy",
+      "label": "PROCEDURE",
+      "confidence": 0.94,
+      "start": 22,
+      "end": 50
+    },
+    {
+      "text": "HIDA scan",
+      "label": "DIAGNOSTIC_TEST",
+      "confidence": 0.91,
+      "start": 71,
+      "end": 80
+    }
+  ]
+}
+```
+
+---
+
+## Medical Device Identifier
+
+Extracts references to medical devices, equipment, and implants.
+
+### Entity Types
+
+| Entity | Description | Examples |
+|--------|-------------|----------|
+| `DEVICE` | Medical device or equipment | pacemaker, ventilator, insulin pump |
+| `IMPLANT` | Implanted device | stent, prosthesis, ICD |
+| `EQUIPMENT` | Clinical equipment | infusion pump, monitor |
+
+### Example Usage
+
+```python
+response = await client.post(
+    "/api/analyze",
+    data={
+        "text": "Patient has a Medtronic dual-chamber pacemaker implanted in 2019.",
+        "model_key": "medical_device"
+    }
+)
+```
+
+### Sample Output
+
+```json
+{
+  "entities": [
+    {
+      "text": "Medtronic dual-chamber pacemaker",
+      "label": "IMPLANT",
+      "confidence": 0.96,
+      "start": 16,
+      "end": 48
+    }
+  ]
+}
+```
+
+---
+
+## Temporal Expression Extractor
+
+Identifies dates, times, durations, and frequencies in clinical text.
+
+### Entity Types
+
+| Entity | Description | Examples |
+|--------|-------------|----------|
+| `DATE` | Specific date | January 15, 2024, last Tuesday |
+| `TIME` | Time of day | 3:00 PM, morning |
+| `DURATION` | Time period | 3 weeks, 6 months |
+| `FREQUENCY` | How often | twice daily, every 8 hours |
+
+### Example Usage
+
+```python
+response = await client.post(
+    "/api/analyze",
+    data={
+        "text": "Take 500mg twice daily for 14 days starting January 20th.",
+        "model_key": "temporal_expression"
+    }
+)
+```
+
+### Sample Output
+
+```json
+{
+  "entities": [
+    {
+      "text": "twice daily",
+      "label": "FREQUENCY",
+      "confidence": 0.98,
+      "start": 14,
+      "end": 25
+    },
+    {
+      "text": "14 days",
+      "label": "DURATION",
+      "confidence": 0.95,
+      "start": 30,
+      "end": 37
+    },
+    {
+      "text": "January 20th",
+      "label": "DATE",
+      "confidence": 0.97,
+      "start": 47,
+      "end": 59
+    }
+  ]
+}
+```
+
+---
+
+## Negation Detector
+
+Identifies negated findings and assertions in clinical text. Essential for accurate understanding of patient conditions.
+
+<Callout type="warning">
+  Negation detection is critical for clinical NLP. "No chest pain" should not be interpreted as the patient having chest pain.
+</Callout>
+
+### Entity Types
+
+| Entity | Description | Examples |
+|--------|-------------|----------|
+| `NEGATED_FINDING` | Negated medical finding | no fever, denies chest pain |
+| `NEGATION_CUE` | Words indicating negation | no, not, denies, without |
+| `UNCERTAIN` | Uncertain assertions | possibly, may have, rule out |
+
+### Example Usage
+
+```python
+response = await client.post(
+    "/api/analyze",
+    data={
+        "text": "Patient denies chest pain. No fever or chills. Possibly pneumonia.",
+        "model_key": "negation_detector"
+    }
+)
+```
+
+### Sample Output
+
+```json
+{
+  "entities": [
+    {
+      "text": "denies chest pain",
+      "label": "NEGATED_FINDING",
+      "confidence": 0.93,
+      "start": 8,
+      "end": 25
+    },
+    {
+      "text": "No fever or chills",
+      "label": "NEGATED_FINDING",
+      "confidence": 0.95,
+      "start": 27,
+      "end": 45
+    },
+    {
+      "text": "Possibly pneumonia",
+      "label": "UNCERTAIN",
+      "confidence": 0.88,
+      "start": 47,
+      "end": 65
+    }
+  ]
+}
+```
+
+---
+
+## Loading Optional Models
+
+### Via API
+
+<Tabs items={['Python', 'cURL', 'JavaScript']}>
+  <Tabs.Tab>
+```python
+# Load a specific optional model
+response = await client.post("/api/models/load", data={"model_key": "clinical_procedure"})
+
+# Check loaded models
+models = await client.get("/api/models")
+for model in models.json():
+    print(f"{model['display_name']}: {'Loaded' if model['is_loaded'] else 'Not loaded'}")
+```
+  </Tabs.Tab>
+  <Tabs.Tab>
+```bash
+# Load optional model
+curl -X POST "http://localhost:8000/api/models/load" \
+  -d "model_key=clinical_procedure"
+
+# List all models with status
+curl "http://localhost:8000/api/models"
+```
+  </Tabs.Tab>
+  <Tabs.Tab>
+```javascript
+// Load optional model
+await fetch('/api/models/load', {
+  method: 'POST',
+  body: JSON.stringify({ model_key: 'clinical_procedure' })
+});
+
+// Check model status
+const models = await fetch('/api/models').then(r => r.json());
+models.forEach(m => console.log(`${m.display_name}: ${m.is_loaded ? 'Loaded' : 'Not loaded'}`));
+```
+  </Tabs.Tab>
+</Tabs>
+
+### Auto-loading on First Use
+
+Optional models are automatically loaded when you first request analysis with them:
+
+```python
+# This will auto-load the temporal_expression model if not already loaded
+response = await client.post(
+    "/api/analyze",
+    data={
+        "text": "Follow up in 2 weeks.",
+        "model_key": "temporal_expression"  # Auto-loads if needed
+    }
+)
+```
+
+<Callout>
+  First request to an unloaded model may take 2-5 seconds while the model loads into memory.
+</Callout>
+
+## Memory Management
+
+### Unloading Models
+
+To free up memory, you can unload optional models:
+
+```python
+# Unload a specific model
+await client.post("/api/models/unload", data={"model_key": "clinical_procedure"})
+```
+
+### Memory Usage Summary
+
+| Configuration | GPU Memory | System RAM |
+|---------------|------------|------------|
+| Core models only (6) | ~1.2 GB | ~1.5 GB |
+| + 1 optional model | ~1.4 GB | ~1.7 GB |
+| + 2 optional models | ~1.6 GB | ~1.9 GB |
+| All models (10) | ~2.0 GB | ~2.5 GB |
+
+## Model Specifications
+
+| Model | Parameters | Size | Avg. Inference |
+|-------|------------|------|----------------|
+| Clinical Procedure | 434M | ~500 MB | 25ms |
+| Medical Device | 350M | ~400 MB | 22ms |
+| Temporal Expression | 280M | ~350 MB | 18ms |
+| Negation Detector | 280M | ~350 MB | 18ms |
