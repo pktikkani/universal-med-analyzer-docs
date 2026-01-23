@@ -34,7 +34,7 @@ const navbar = (
         Universal Medical Text Analyzer
       </span>
     }
-    projectLink="https://github.com/your-org/universal-med-analyzer"
+    projectLink="https://github.com/pktikkani/universal-med-analyzer-docs"
   />
 )
 
@@ -60,7 +60,7 @@ export default async function RootLayout({
           banner={banner}
           navbar={navbar}
           pageMap={pageMap}
-          docsRepositoryBase="https://github.com/your-org/universal-med-analyzer-docs"
+          docsRepositoryBase="https://github.com/pktikkani/universal-med-analyzer-docs"
           footer={footer}
           sidebar={{
             defaultMenuCollapseLevel: 1,
