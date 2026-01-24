@@ -1,0 +1,197 @@
+# Configuration
+
+Configure the Universal Medical Text Analyzer for your environment.
+
+import { Callout, Tabs } from 'nextra/components'
+
+## Environment Variables
+
+### Required Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `API_HOST` | Host address for the API server | `0.0.0.0` |
+| `API_PORT` | Port for the API server | `8000` |
+
+### Optional Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `DEVICE` | Compute device (`cuda`, `mps`, `cpu`, `auto`) | `auto` |
+| `MODEL_CACHE_DIR` | Directory for model cache | `~/.cache/huggingface` |
+| `MAX_FILE_SIZE_MB` | Maximum upload file size in MB | `50` |
+| `DEFAULT_CONFIDENCE_THRESHOLD` | Default confidence threshold | `0.65` |
+| `LOG_LEVEL` | Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) | `INFO` |
+| `CORS_ORIGINS` | Allowed CORS origins (comma-separated) | `*` |
+
+## Configuration File
+
+Create a `.env` file in the project root:
+
+```bash
+# Server Configuration
+API_HOST=0.0.0.0
+API_PORT=8000
+
+# Device Configuration
+DEVICE=auto
+
+# Model Configuration
+MODEL_CACHE_DIR=/path/to/cache
+DEFAULT_CONFIDENCE_THRESHOLD=0.65
+
+# Upload Limits
+MAX_FILE_SIZE_MB=50
+
+# Logging
+LOG_LEVEL=INFO
+
+# CORS (for production)
+CORS_ORIGINS=https://yourdomain.com,https://app.yourdomain.com
+```
+
+## Device Selection
+
+The analyzer automatically selects the best available compute device:
+
+<Tabs items={['Auto Detection', 'Manual Selection']}>
+  <Tabs.Tab>
+```bash
+# Auto-detect best device (recommended)
+DEVICE=auto
+```
+
+Detection priority:
+1. NVIDIA GPU (CUDA) - if available
+2. Apple Silicon (MPS) - if on macOS with M-series chip
+3. CPU - fallback
+  </Tabs.Tab>
+  <Tabs.Tab>
+```bash
+# Force specific device
+DEVICE=cuda    # NVIDIA GPU
+DEVICE=mps     # Apple Silicon
+DEVICE=cpu     # CPU only
+```
+  </Tabs.Tab>
+</Tabs>
+
+<Callout type="info">
+  Use `DEVICE=auto` for most deployments. It automatically detects and uses the best available hardware.
+</Callout>
+
+## Model Loading
+
+### Core Models
+
+Six core models are loaded at startup by default:
+
+- Disease Recognition
+- Pharmaceutical Identifier
+- Anatomy Detector
+- Pathology Detector
+- Genomic Extractor
+- PII Detection
+
+### Optional Models
+
+Optional models are loaded on-demand. See [Optional Models](/models/optional-models) for details.
+
+### Preloading Models
+
+To preload specific models at startup:
+
+```bash
+# Preload specific models
+PRELOAD_MODELS=disease_recognition,pharmaceutical,pii_detection
+```
+
+## Performance Tuning
+
+### For High Throughput
+
+```bash
+# Increase worker processes
+WORKERS=4
+
+# Enable request batching
+ENABLE_BATCHING=true
+BATCH_SIZE=8
+BATCH_TIMEOUT_MS=100
+```
+
+### For Low Memory
+
+```bash
+# Load fewer models at startup
+PRELOAD_MODELS=disease_recognition,pii_detection
+
+# Use CPU to reduce GPU memory
+DEVICE=cpu
+
+# Lower batch size
+BATCH_SIZE=1
+```
+
+## Security Configuration
+
+### Production Settings
+
+```bash
+# Restrict CORS origins
+CORS_ORIGINS=https://yourdomain.com
+
+# Enable rate limiting
+RATE_LIMIT_ENABLED=true
+RATE_LIMIT_REQUESTS=100
+RATE_LIMIT_WINDOW_SECONDS=60
+
+# Disable debug mode
+DEBUG=false
+LOG_LEVEL=WARNING
+```
+
+### API Authentication
+
+<Callout type="warning">
+  API authentication is recommended for production deployments.
+</Callout>
+
+```bash
+# Enable API key authentication
+API_KEY_ENABLED=true
+API_KEYS=key1,key2,key3
+```
+
+Then include the API key in requests:
+
+```bash
+curl -H "X-API-Key: key1" http://localhost:8000/api/analyze ...
+```
+
+## Logging Configuration
+
+### Log Levels
+
+| Level | Description |
+|-------|-------------|
+| `DEBUG` | Detailed debugging information |
+| `INFO` | General operational information |
+| `WARNING` | Warning messages |
+| `ERROR` | Error messages only |
+
+### Log Output
+
+```bash
+# Log to file
+LOG_FILE=/var/log/med-analyzer/app.log
+
+# JSON format for log aggregators
+LOG_FORMAT=json
+```
+
+## Next Steps
+
+- [Deployment Guide](/deployment) - Deploy to production
+- [API Reference](/api) - Full API documentation
+- [FAQ](/faq) - Common questions

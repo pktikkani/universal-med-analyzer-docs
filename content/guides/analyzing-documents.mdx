@@ -1,0 +1,197 @@
+# Analyzing Documents
+
+Run medical entity recognition on your documents.
+
+import { Callout, Steps } from 'nextra/components'
+
+## Quick Start
+
+<Steps>
+### Upload or Paste Text
+
+Either upload a document or paste medical text directly into the text area.
+
+### Select a Model
+
+Choose the appropriate NER model for your use case:
+
+- **Disease Recognition** - Diseases, conditions, symptoms
+- **Pharmaceutical** - Drugs, dosages, routes
+- **Anatomy** - Body parts, organs
+- **Pathology** - Lab values, findings
+- **Genomic** - Genes, mutations, variants
+- **PII Detection** - Names, dates, IDs
+
+### Set Confidence Threshold
+
+Adjust the confidence threshold (default: 65%):
+
+- **Lower (50%)** - More entities, may include false positives
+- **Default (65%)** - Balanced precision and recall
+- **Higher (80%+)** - Fewer entities, higher accuracy
+
+### Click Analyze
+
+Click the **Analyze Text** button to run the analysis.
+</Steps>
+
+## Understanding Results
+
+### Entity Statistics
+
+After analysis, you'll see summary statistics:
+
+| Metric | Description |
+|--------|-------------|
+| Total Entities | Number of entities found |
+| Avg. Confidence | Average confidence score |
+| Processing Time | Time to complete analysis |
+| Model Used | Which model was used |
+
+### View Modes
+
+Switch between three view modes to explore results:
+
+#### Table View
+
+Displays all entities in a sortable, filterable table:
+
+- **ID** - Unique entity identifier
+- **Type** - Entity label (Disease, Drug, etc.)
+- **Text** - The extracted text
+- **Confidence** - Confidence score (0-100%)
+- **Position** - Character position in text
+
+#### Graph View
+
+Visual representation of entities and their relationships. Useful for:
+
+- Understanding entity distribution
+- Identifying clusters of related entities
+- Exploring entity co-occurrence
+
+#### Highlighted Text
+
+View the original text with entities highlighted in color:
+
+| Color | Entity Type |
+|-------|-------------|
+| Red | Disease |
+| Blue | Anatomy |
+| Green | Drug/Pharma |
+| Yellow | Chemical |
+| Purple | Protein |
+| Orange | PII |
+
+Hover over highlighted text to see the entity type and confidence score.
+
+## Model Selection Guide
+
+### By Use Case
+
+| Use Case | Recommended Models |
+|----------|-------------------|
+| Clinical Trial Data | Disease + Pharmaceutical + PII |
+| Pharmacovigilance | Disease + Pharmaceutical + Pathology |
+| Clinical Notes | All 6 Core Models |
+| Genomic Research | Genomic + Disease |
+| De-identification | PII Detection |
+
+### Model Details
+
+See [NER Models](/models) for detailed information about each model.
+
+## Confidence Threshold
+
+The confidence threshold filters which entities are shown.
+
+<Callout>
+  Each entity has a confidence score from 0.0 to 1.0. Only entities with confidence >= threshold are displayed.
+</Callout>
+
+### Recommended Thresholds
+
+| Threshold | Use Case | Trade-off |
+|-----------|----------|-----------|
+| 0.50 | Research, exploration | More entities, more noise |
+| 0.65 | General use (default) | Balanced |
+| 0.80 | Production, clinical | Fewer entities, higher precision |
+| 0.90 | Compliance, PII | Minimal false positives |
+
+### Adjusting Threshold
+
+Use the slider to adjust in real-time. Results update automatically.
+
+## Analyzing with Multiple Models
+
+For comprehensive analysis, run multiple models on the same text:
+
+### Sequential Analysis
+
+1. Analyze with Disease Recognition model
+2. Analyze with Pharmaceutical model
+3. Analyze with PII Detection model
+4. Combine results
+
+### Via API (Batch)
+
+```bash
+curl -X POST "http://localhost:8000/api/analyze/batch" \
+  -F "file=@clinical_notes.pdf" \
+  -F "models=disease_recognition,pharmaceutical,pii_detection" \
+  -F "confidence_threshold=0.65"
+```
+
+## Tips for Better Results
+
+### Text Quality
+
+- **Clean text** produces better results than OCR'd scans
+- **Medical terminology** is recognized better than abbreviations
+- **Context matters** - full sentences work better than fragments
+
+### Choosing the Right Model
+
+- Start with the model most relevant to your content
+- Use lower thresholds initially, then increase
+- Try multiple models for comprehensive extraction
+
+### Handling Abbreviations
+
+Common medical abbreviations are recognized:
+
+| Abbreviation | Expanded |
+|--------------|----------|
+| HTN | Hypertension |
+| DM | Diabetes Mellitus |
+| MI | Myocardial Infarction |
+| CHF | Congestive Heart Failure |
+
+However, ambiguous abbreviations may require context.
+
+## Troubleshooting
+
+### No Entities Found
+
+1. Check if the text contains relevant medical content
+2. Lower the confidence threshold
+3. Try a different model
+4. Ensure text was extracted correctly
+
+### Low Confidence Scores
+
+1. Check text quality (OCR errors reduce confidence)
+2. Ensure proper medical terminology is used
+3. Provide more context around entities
+
+### Wrong Entity Types
+
+1. Try a more specific model
+2. Check if the text is in a supported language (English)
+3. Review the model's intended entity types
+
+## Next Steps
+
+- [Exporting Results](/guides/exporting-results) - Download your analysis
+- [PII Redaction](/guides/pii-redaction) - De-identify documents
+- [API Reference](/api/analyze) - Programmatic analysis

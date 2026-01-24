@@ -1,0 +1,250 @@
+# PII Redaction
+
+De-identify medical documents by detecting and redacting Protected Health Information (PHI) and Personally Identifiable Information (PII).
+
+import { Callout, Steps } from 'nextra/components'
+
+<Callout type="warning">
+  PII detection is a tool to assist with de-identification, not a replacement for human review. Always verify results before using in production or compliance workflows.
+</Callout>
+
+## What is PII Detection?
+
+The PII Detection model identifies sensitive personal information in medical text:
+
+| Entity Type | Description | Examples |
+|-------------|-------------|----------|
+| `NAME` | Person names | John Smith, Dr. Johnson |
+| `DATE` | Dates | January 15, 2024, DOB: 03/15/1980 |
+| `ID` | Identification numbers | MRN: 12345, SSN: XXX-XX-XXXX |
+| `LOCATION` | Addresses, locations | 123 Main St, Boston, MA |
+| `PHONE` | Phone numbers | (555) 123-4567 |
+| `EMAIL` | Email addresses | patient@email.com |
+| `AGE` | Specific ages | 67 years old |
+
+## PII Detection Workflow
+
+<Steps>
+### Upload Document
+
+Upload or paste your medical document.
+
+### Select PII Detection Model
+
+Choose **PII Detection** from the model dropdown.
+
+### Set High Confidence Threshold
+
+For compliance use, set threshold to **0.85-0.90** to minimize false negatives.
+
+### Review Results
+
+Carefully review detected PII entities in the highlighted text view.
+
+### Export for Redaction
+
+Export results to identify positions for redaction.
+</Steps>
+
+## Redaction Strategies
+
+### Strategy 1: Replace with Placeholders
+
+Replace PII with standardized placeholders:
+
+| Original | Redacted |
+|----------|----------|
+| John Smith | [NAME] |
+| January 15, 2024 | [DATE] |
+| 123 Main St | [LOCATION] |
+
+### Strategy 2: Mask with Characters
+
+Replace characters while preserving length:
+
+| Original | Redacted |
+|----------|----------|
+| John Smith | XXXX XXXXX |
+| 03/15/1980 | XX/XX/XXXX |
+
+### Strategy 3: Generalize
+
+Replace with generalized values:
+
+| Original | Redacted |
+|----------|----------|
+| 67 years old | 65-70 years old |
+| Boston, MA | [CITY], [STATE] |
+
+## Implementing Redaction
+
+### Python Example
+
+```python
+import json
+
+def redact_text(text: str, entities: list, strategy: str = "placeholder") -> str:
+    """Redact PII from text based on detected entities."""
+    # Sort entities by position (reverse order to maintain positions)
+    sorted_entities = sorted(entities, key=lambda x: x["start"], reverse=True)
+
+    redacted = text
+    for entity in sorted_entities:
+        start, end = entity["start"], entity["end"]
+        label = entity["label"]
+
+        if strategy == "placeholder":
+            replacement = f"[{label}]"
+        elif strategy == "mask":
+            replacement = "X" * (end - start)
+        else:
+            replacement = f"[REDACTED]"
+
+        redacted = redacted[:start] + replacement + redacted[end:]
+
+    return redacted
+
+# Load analysis results
+with open("analysis.json") as f:
+    data = json.load(f)
+
+# Redact the original text
+original_text = "Patient John Smith, DOB 03/15/1980, presents with..."
+redacted = redact_text(original_text, data["entities"])
+print(redacted)
+# Output: Patient [NAME], DOB [DATE], presents with...
+```
+
+### JavaScript Example
+
+```javascript
+function redactText(text, entities, strategy = 'placeholder') {
+  // Sort entities by position (reverse order)
+  const sorted = [...entities].sort((a, b) => b.start - a.start);
+
+  let redacted = text;
+  for (const entity of sorted) {
+    const { start, end, label } = entity;
+    let replacement;
+
+    if (strategy === 'placeholder') {
+      replacement = `[${label}]`;
+    } else if (strategy === 'mask') {
+      replacement = 'X'.repeat(end - start);
+    } else {
+      replacement = '[REDACTED]';
+    }
+
+    redacted = redacted.slice(0, start) + replacement + redacted.slice(end);
+  }
+
+  return redacted;
+}
+```
+
+## Best Practices
+
+### For Compliance
+
+1. **Use high confidence threshold** (0.85+) to catch all PII
+2. **Run multiple passes** - first pass to detect, second pass to verify
+3. **Human review required** - always have a person verify redactions
+4. **Maintain audit trail** - log all redaction operations
+
+### For HIPAA Compliance
+
+The PII model detects 16 of the 18 HIPAA Safe Harbor identifiers:
+
+| HIPAA Identifier | Detected |
+|------------------|----------|
+| Names | Yes |
+| Geographic data | Yes |
+| Dates | Yes |
+| Phone numbers | Yes |
+| Fax numbers | Yes |
+| Email addresses | Yes |
+| SSN | Yes |
+| Medical record numbers | Yes |
+| Health plan numbers | Yes |
+| Account numbers | Yes |
+| Certificate/license numbers | Yes |
+| Vehicle identifiers | Partial |
+| Device identifiers | Partial |
+| URLs | Yes |
+| IP addresses | Partial |
+| Biometric identifiers | No |
+| Full-face photos | No |
+| Any other unique identifier | Partial |
+
+<Callout>
+  For full HIPAA compliance, additional manual review is required for biometric identifiers and images.
+</Callout>
+
+### Quality Assurance
+
+```
+1. Run PII detection with 0.50 threshold (catch everything)
+2. Review all detected entities
+3. Identify false positives and false negatives
+4. Adjust threshold based on your data
+5. Re-run with optimized threshold
+6. Manual review of edge cases
+```
+
+## Handling False Positives
+
+Some medical terms may be falsely detected as PII:
+
+| False Positive | Actual Meaning |
+|----------------|----------------|
+| "March fracture" | Type of stress fracture |
+| "Christian name" | Medical history field |
+| "12 weeks" | Duration (not age) |
+
+### Filtering False Positives
+
+```python
+# Define known false positives
+FALSE_POSITIVES = {"march", "christian", "weeks", "months"}
+
+def filter_false_positives(entities: list) -> list:
+    return [
+        e for e in entities
+        if e["text"].lower() not in FALSE_POSITIVES
+    ]
+```
+
+## API for Redaction
+
+### Detect PII
+
+```bash
+curl -X POST "http://localhost:8000/api/analyze" \
+  -F "text=Patient John Smith, DOB 03/15/1980..." \
+  -F "model_key=pii_detection" \
+  -F "confidence_threshold=0.85"
+```
+
+### Redact Endpoint
+
+```bash
+curl -X POST "http://localhost:8000/api/redact" \
+  -F "text=Patient John Smith, DOB 03/15/1980..." \
+  -F "strategy=placeholder"
+```
+
+Response:
+```json
+{
+  "original_text": "Patient John Smith, DOB 03/15/1980...",
+  "redacted_text": "Patient [NAME], DOB [DATE]...",
+  "entities_redacted": 2,
+  "entities": [...]
+}
+```
+
+## Next Steps
+
+- [PII Detection Model](/models/pii-detection) - Model details and entity types
+- [Configuration](/guides/configuration) - Set up PII detection settings
+- [FAQ - Privacy](/faq#privacy--compliance) - Compliance questions

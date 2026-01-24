@@ -1,0 +1,238 @@
+# Exporting Results
+
+Download your analysis results in multiple formats.
+
+import { Callout, Tabs } from 'nextra/components'
+
+## Export Formats
+
+### JSON Export
+
+Full analysis data in JSON format. Includes all metadata.
+
+```json
+{
+  "analysis_id": "abc123",
+  "model": "disease_recognition",
+  "timestamp": "2024-01-15T10:30:00Z",
+  "statistics": {
+    "total_entities": 15,
+    "avg_confidence": 0.87,
+    "processing_time_ms": 245,
+    "entity_types": {
+      "DISEASE": 8,
+      "SYMPTOM": 7
+    }
+  },
+  "entities": [
+    {
+      "id": 1,
+      "text": "hypertension",
+      "label": "DISEASE",
+      "confidence": 0.94,
+      "start": 45,
+      "end": 57
+    }
+  ]
+}
+```
+
+**Best for:**
+- Programmatic processing
+- Integration with other systems
+- Preserving all metadata
+
+### CSV Export
+
+Tabular format for spreadsheet analysis.
+
+```csv
+id,text,label,confidence,start,end
+1,hypertension,DISEASE,0.94,45,57
+2,chest pain,SYMPTOM,0.89,78,88
+3,diabetes mellitus,DISEASE,0.92,120,137
+```
+
+**Best for:**
+- Excel/spreadsheet analysis
+- Data import into databases
+- Simple reporting
+
+## Exporting from Web Interface
+
+### Export Buttons
+
+After analysis, click the export buttons in the results section:
+
+- **JSON** - Downloads `analysis_[id].json`
+- **CSV** - Downloads `analysis_[id].csv`
+
+### Filtered Export
+
+<Callout type="info">
+  Exports include only entities above the current confidence threshold. Adjust the threshold before exporting to control which entities are included.
+</Callout>
+
+## Exporting via API
+
+<Tabs items={['JSON', 'CSV', 'Python', 'JavaScript']}>
+  <Tabs.Tab>
+```bash
+# Export as JSON
+curl "http://localhost:8000/api/export/abc123?format=json" \
+  -o analysis.json
+```
+  </Tabs.Tab>
+  <Tabs.Tab>
+```bash
+# Export as CSV
+curl "http://localhost:8000/api/export/abc123?format=csv" \
+  -o analysis.csv
+```
+  </Tabs.Tab>
+  <Tabs.Tab>
+```python
+import httpx
+
+async def export_results(analysis_id: str, format: str = "json"):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"http://localhost:8000/api/export/{analysis_id}",
+            params={"format": format}
+        )
+        return response.content
+
+# Save JSON
+json_data = await export_results("abc123", "json")
+with open("analysis.json", "wb") as f:
+    f.write(json_data)
+
+# Save CSV
+csv_data = await export_results("abc123", "csv")
+with open("analysis.csv", "wb") as f:
+    f.write(csv_data)
+```
+  </Tabs.Tab>
+  <Tabs.Tab>
+```javascript
+async function exportResults(analysisId, format = 'json') {
+  const response = await fetch(
+    `/api/export/${analysisId}?format=${format}`
+  );
+  const blob = await response.blob();
+
+  // Trigger download
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `analysis_${analysisId}.${format}`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+```
+  </Tabs.Tab>
+</Tabs>
+
+## Export Options
+
+### Confidence Filter
+
+Export only entities above a specific confidence:
+
+```bash
+curl "http://localhost:8000/api/export/abc123?format=json&min_confidence=0.80"
+```
+
+### Entity Type Filter
+
+Export only specific entity types:
+
+```bash
+curl "http://localhost:8000/api/export/abc123?format=csv&entity_types=DISEASE,DRUG"
+```
+
+### Include Original Text
+
+Include the source text in the export:
+
+```bash
+curl "http://localhost:8000/api/export/abc123?format=json&include_text=true"
+```
+
+## Batch Export
+
+Export multiple analyses at once:
+
+```bash
+curl -X POST "http://localhost:8000/api/export/batch" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "analysis_ids": ["abc123", "def456", "ghi789"],
+    "format": "csv"
+  }' \
+  -o batch_export.zip
+```
+
+This returns a ZIP file containing individual exports.
+
+## Working with Exports
+
+### Loading JSON in Python
+
+```python
+import json
+
+with open("analysis.json") as f:
+    data = json.load(f)
+
+# Access entities
+for entity in data["entities"]:
+    print(f"{entity['text']} ({entity['label']}): {entity['confidence']:.2%}")
+```
+
+### Loading CSV in Pandas
+
+```python
+import pandas as pd
+
+df = pd.read_csv("analysis.csv")
+
+# Filter high-confidence diseases
+diseases = df[(df["label"] == "DISEASE") & (df["confidence"] > 0.9)]
+print(diseases)
+```
+
+### Loading CSV in Excel
+
+1. Open Excel
+2. File > Open > Select `analysis.csv`
+3. Data imports automatically as a table
+4. Use filters and pivot tables for analysis
+
+## Data Schema
+
+### JSON Schema
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `analysis_id` | string | Unique analysis identifier |
+| `model` | string | Model used for analysis |
+| `timestamp` | ISO 8601 | When analysis was performed |
+| `statistics` | object | Summary statistics |
+| `entities` | array | List of extracted entities |
+
+### Entity Schema
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | integer | Entity ID (1-indexed) |
+| `text` | string | Extracted text |
+| `label` | string | Entity type |
+| `confidence` | float | Confidence score (0-1) |
+| `start` | integer | Start character position |
+| `end` | integer | End character position |
+
+## Next Steps
+
+- [PII Redaction](/guides/pii-redaction) - De-identify exported data
+- [API Reference](/api) - Full export API documentation

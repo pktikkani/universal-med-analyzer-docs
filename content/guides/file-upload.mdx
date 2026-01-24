@@ -1,0 +1,179 @@
+# File Upload
+
+Learn how to upload medical documents for analysis.
+
+import { Callout } from 'nextra/components'
+
+## Supported File Types
+
+| Format | Extension | Max Size | Notes |
+|--------|-----------|----------|-------|
+| PDF | `.pdf` | 50 MB | Text-based and scanned |
+| Word | `.docx` | 50 MB | Modern Word format |
+| Plain Text | `.txt` | 10 MB | UTF-8 encoded |
+
+<Callout type="info">
+  For scanned PDFs or image-based documents, enable **Enhanced Extraction** for best results.
+</Callout>
+
+## Upload Methods
+
+### Web Interface
+
+1. Navigate to the **Analyze** page
+2. Drag and drop your file into the upload area, or click **Browse** to select
+3. The file uploads and text is extracted automatically
+4. Extracted text appears in the text area for review
+
+### API Upload
+
+```bash
+curl -X POST "http://localhost:8000/api/upload" \
+  -F "file=@clinical_notes.pdf" \
+  -F "enhanced_extraction=false"
+```
+
+Response:
+```json
+{
+  "text": "Patient presents with chest pain and shortness of breath...",
+  "filename": "clinical_notes.pdf",
+  "file_size": 125432,
+  "pages": 3
+}
+```
+
+## Enhanced Extraction
+
+For scanned documents, images, or handwritten notes, enable Enhanced Extraction:
+
+### When to Use Enhanced Extraction
+
+- Scanned PDF documents
+- Documents with tables or complex layouts
+- Poor quality scans
+- Handwritten clinical notes
+- Image-based PDFs
+
+### How It Works
+
+Enhanced Extraction uses AI-powered OCR (Optical Character Recognition) to:
+
+1. Detect text regions in scanned images
+2. Recognize characters with high accuracy
+3. Preserve document structure and layout
+4. Handle multiple columns and tables
+
+### Enabling Enhanced Extraction
+
+**Web Interface:**
+Check the "Enhanced Extraction for Scanned Documents" checkbox before uploading.
+
+**API:**
+```bash
+curl -X POST "http://localhost:8000/api/upload" \
+  -F "file=@scanned_report.pdf" \
+  -F "enhanced_extraction=true"
+```
+
+<Callout type="warning">
+  Enhanced extraction takes longer and may incur additional processing costs. Only use when necessary.
+</Callout>
+
+## Upload Limits
+
+| Setting | Default | Configurable |
+|---------|---------|--------------|
+| Max file size | 50 MB | Yes |
+| Max pages (PDF) | 100 | Yes |
+| Timeout | 60 seconds | Yes |
+
+To change limits, update your configuration:
+
+```bash
+MAX_FILE_SIZE_MB=100
+MAX_PDF_PAGES=200
+UPLOAD_TIMEOUT_SECONDS=120
+```
+
+## Error Handling
+
+### Common Upload Errors
+
+| Error | Cause | Solution |
+|-------|-------|----------|
+| `File too large` | File exceeds size limit | Compress or split the document |
+| `Unsupported format` | Invalid file type | Convert to PDF, DOCX, or TXT |
+| `Text extraction failed` | Corrupted or encrypted file | Try a different file or enable enhanced extraction |
+| `Timeout` | Large file or slow processing | Increase timeout or split document |
+
+### Encrypted PDFs
+
+Password-protected PDFs cannot be processed. Remove the password before uploading:
+
+```bash
+# Using qpdf (install with: brew install qpdf)
+qpdf --password=yourpassword --decrypt input.pdf output.pdf
+```
+
+## Best Practices
+
+### For Best Results
+
+1. **Use text-based PDFs** when possible - they process faster and more accurately
+2. **Clean up documents** - remove headers, footers, and irrelevant pages
+3. **Split large documents** - process in smaller batches for reliability
+4. **Check extracted text** - review the extracted text before analysis
+
+### Document Preparation
+
+```
+1. Remove cover pages and table of contents
+2. Ensure text is readable (not too small or blurry)
+3. Remove watermarks if possible
+4. Convert image-only PDFs using OCR first
+```
+
+## Programmatic Upload
+
+### Python
+
+```python
+import httpx
+
+async def upload_file(file_path: str, enhanced: bool = False):
+    async with httpx.AsyncClient() as client:
+        with open(file_path, "rb") as f:
+            response = await client.post(
+                "http://localhost:8000/api/upload",
+                files={"file": f},
+                data={"enhanced_extraction": str(enhanced).lower()}
+            )
+        return response.json()
+
+# Usage
+result = await upload_file("clinical_notes.pdf", enhanced=True)
+print(result["text"])
+```
+
+### JavaScript
+
+```javascript
+async function uploadFile(file, enhanced = false) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('enhanced_extraction', enhanced.toString());
+
+  const response = await fetch('/api/upload', {
+    method: 'POST',
+    body: formData
+  });
+
+  return response.json();
+}
+```
+
+## Next Steps
+
+- [Analyzing Documents](/guides/analyzing-documents) - Run NER analysis on uploaded text
+- [Exporting Results](/guides/exporting-results) - Download analysis results
